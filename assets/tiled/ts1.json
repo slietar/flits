@@ -1,0 +1,14 @@
+{ "columns":8,
+ "image":"ts1.jpeg",
+ "imageheight":112,
+ "imagewidth":128,
+ "margin":0,
+ "name":"TS1",
+ "spacing":0,
+ "tilecount":56,
+ "tiledversion":"1.4.1",
+ "tileheight":16,
+ "tilewidth":16,
+ "type":"tileset",
+ "version":1.4
+}
