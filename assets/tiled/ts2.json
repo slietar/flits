@@ -1,0 +1,22 @@
+{ "columns":8,
+ "editorsettings":
+    {
+     "export":
+        {
+         "format":"json",
+         "target":"ts2.json"
+        }
+    },
+ "image":"ts2.jpeg",
+ "imageheight":112,
+ "imagewidth":128,
+ "margin":0,
+ "name":"TS2",
+ "spacing":0,
+ "tilecount":56,
+ "tiledversion":"1.4.1",
+ "tileheight":16,
+ "tilewidth":16,
+ "type":"tileset",
+ "version":1.4
+}

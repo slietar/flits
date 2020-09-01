@@ -2,7 +2,7 @@ import planck from 'planck-js';
 import Stats from 'stats.js';
 
 import Character from './character';
-import Map from './map';
+import { Map, Tileset } from './map';
 import * as util from './util';
 
 
@@ -21,7 +21,7 @@ class Game {
     this.map = null;
 
     this.world = new planck.World({
-      gravity: planck.Vec2(0, 400)
+      gravity: planck.Vec2(0, 20)
     });
   }
 
@@ -54,24 +54,29 @@ async function main() {
   let game = new Game();
   self.game = game;
 
+  let physScale = 1 / 20;
 
-  let res = await fetch('./assets/map.json');
-  let mapData = await res.json();
 
-  let map = new Map(mapData, {
-    blockImage: await util.loadImage('./assets/block.png'),
+  // -- Map --
+
+  let map = await Map.load('./assets/tiled/map0.json', {
+    physScale,
     world: game.world
   });
 
   game.map = map;
 
 
-  let player = new Character({
-    bulletImage: await util.loadImage('./assets/bullet.png'),
-    idleTileset: util.tileset(await util.loadImage('./assets/character_idle.png'), { width: 20, height: 20 }),
-    runTileset: util.tileset(await util.loadImage('./assets/character_run.png'), { width: 20, height: 20 }),
+  // -- Character --
+
+  let player = await Character.load({
+    idleTilesetUrl: './assets/player/player_idle.json',
+    runTilesetUrl: './assets/player/player_run.json',
+  }, {
+    position: { x: 10, y: 6 },
+    physScale,
     world: game.world
-  }, game);
+  });
 
   game.characters.push(player);
 
@@ -83,17 +88,18 @@ async function main() {
 
   document.body.appendChild(canvas);
 
-  let mapRatio = map.size.width / map.size.height;
+  let mapPixelSize = map.pixelSize;
+  let mapRatio = mapPixelSize.width / mapPixelSize.height;
   let windowRatio = window.innerWidth / window.innerHeight;
 
   let scale = mapRatio < windowRatio
-    ? window.innerHeight / map.size.height
-    : window.innerWidth / map.size.width;
+    ? window.innerHeight / mapPixelSize.height
+    : window.innerWidth / mapPixelSize.width;
 
   scale = Math.floor(scale);
 
-  canvas.width = map.size.width * scale;
-  canvas.height = map.size.height * scale;
+  canvas.width = mapPixelSize.width * scale;
+  canvas.height = mapPixelSize.height * scale;
   ctx.scale(scale, scale);
 
   ctx.imageSmoothingEnabled = false;
@@ -134,14 +140,12 @@ async function main() {
 
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      // player.setRunning(true);
-      player.setStatus(-1);
+      player.setRunning(true);
     }
 
     if (event.key === 'ArrowRight') {
       event.preventDefault();
-      // player.setRunning(false);
-      player.setStatus(+1);
+      player.setRunning(false);
     }
 
     if (event.key === ' ') {
@@ -152,8 +156,7 @@ async function main() {
 
   window.addEventListener('keyup', (event) => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      // player.setIdle();
-      player.setStatus(0);
+      player.setIdle();
     }
 
     if (event.key === ' ') {

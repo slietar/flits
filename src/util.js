@@ -49,7 +49,7 @@ export function tileset(image, tileSize) {
 }
 
 
-export function renderFixture(ctx, fixture, color = 'rgba(0, 0, 0, 0.2)') {
+export function renderFixture(ctx, fixture, physScale, color = 'rgba(0, 0, 0, 0.2)') {
   let type = fixture.getType();
   let shape = fixture.getShape();
 
@@ -58,18 +58,25 @@ export function renderFixture(ctx, fixture, color = 'rgba(0, 0, 0, 0.2)') {
   if (type === 'polygon') {
     let vertices = shape.m_vertices;
 
+    ctx.save();
+    ctx.scale(1 / physScale, 1 / physScale);
+    ctx.translate(pos.x, pos.y);
+
     ctx.beginPath();
-    ctx.moveTo(vertices[0].x + pos.x, vertices[0].y + pos.y);
+    ctx.moveTo(vertices[0].x, vertices[0].y);
 
     for (let index = 1; index < vertices.length; index++) {
       let vertex = vertices[index];
-      ctx.lineTo(vertex.x + pos.x, vertex.y + pos.y);
+      ctx.lineTo(vertex.x, vertex.y);
     }
 
     ctx.closePath();
 
+    ctx.lineWidth = 1 * physScale;
     ctx.strokeStyle = color;
     ctx.stroke();
+
+    ctx.restore();
   }
 }
 

@@ -1,94 +1,103 @@
 import planck from 'planck-js';
 
+import { Tileset } from './map';
 import * as util from './util';
 
 
 export default class Character {
-  constructor(options, game) {
-    this.options = options;
-    this.game = game;
+  constructor(options) {
+    this.hitbox = options.hitbox || {
+      width: options.idleTileset.tileSize.width * options.physScale,
+      height: options.idleTileset.tileSize.height * options.physScale
+    };
 
-    this.dirLeft = false;
-    this.status = 0; // idle = 0, left = -1, right = +1
-    this.grounded = true;
-    this.lastFireTime = 0;
-
-    this.size = { width: 20, height: 20 };
+    this.idleTileset = options.idleTileset;
+    this.runTileset = options.runTileset;
 
     this.body = options.world.createDynamicBody({
       allowSleep: false,
       fixedRotation: true,
-      position: planck.Vec2(110, 90)
+      position: planck.Vec2(options.position.x, options.position.y)
     });
 
-    this.fixture = this.body.createFixture(planck.Box(10, 10), 1);
+    this.physScale = options.physScale;
 
-    this.currentTileset = this.options.idleTileset;
+
+    this.dirLeft = false;
+    this.grounded = true;
+    this.running = false;
+
+    // this.lastFireTime = 0;
+
+    this.body.createFixture(planck.Box(this.hitbox.width / 2, this.hitbox.height / 2), 1 /* density */);
   }
 
-  get position() {
-    let pos = this.body.getPosition();
-
-    return {
-      x: pos.x - 10,
-      y: pos.y - 10
-    };
+  get currentTileset() {
+    return this.running
+      ? this.runTileset
+      : this.idleTileset;
   }
-
-
-  get box() {
-    return {
-      ...this.position,
-      ...this.size
-    };
-  }
-
 
   render(ctx) {
-    let imageIndex = Math.round(Date.now() / 100) % this.currentTileset.length;
-    this.currentTileset[imageIndex](ctx, this.position, { width: this.size.width, height: this.size.height }, /* flip */ this.dirLeft);
+    let value = Math.round(Date.now() / 100) % this.currentTileset.tileCount;
+    let { image, x: imageX, y: imageY } = this.currentTileset.getTile(value);
+    let imageSize = this.currentTileset.tileSize;
 
-    util.renderFixture(ctx, this.fixture);
+    if (this.dirLeft) {
+
+    }
+
+    let position = this.body.getPosition();
+
+    ctx.drawImage(image,
+      imageX, imageY,
+      imageSize.width, imageSize.height,
+      (position.x - this.hitbox.width / 2) / this.physScale,
+      (position.y - this.hitbox.height / 2) / this.physScale,
+      imageSize.width, imageSize.height
+    );
+
+
+    util.renderFixture(ctx, this.body.getFixtureList(), this.physScale);
   }
 
   setJumping() {
     if (this.grounded) {
       this.grounded = false;
-      this.jumping = true;
 
       setTimeout(() => {
         this.grounded = true;
       }, 300);
 
-      /* this.grounded = false;
-      this.body.applyLinearImpulse(planck.Vec2(-100000 * this.body.getMass(), 0), this.body.getWorldCenter());
-
-      setTimeout(() => {
-        this.grounded = true;
-      }, 300); */
+      this.body.applyLinearImpulse(planck.Vec2(0, -12 * this.body.getMass()), this.body.getWorldCenter());
     }
   }
 
-  setStatus(newStatus) {
-    if (this.status === newStatus) {
+  setIdle() {
+    if (!this.running) {
       return;
     }
 
+    this.running = false;
+
     let velocity = this.body.getLinearVelocity();
-    let impulse = (-velocity.x + 80 * newStatus) * this.body.getMass();
+    let impulse = (-velocity.x) * this.body.getMass();
 
     this.body.applyLinearImpulse(planck.Vec2(impulse, 0), this.body.getWorldCenter());
+  }
 
-
-    this.currentTileset = newStatus === 0
-      ? this.options.idleTileset
-      : this.options.runTileset;
-
-    if (newStatus !== 0) {
-      this.dirLeft = newStatus === -1;
+  setRunning(dirLeft) {
+    if (this.running && this.dirLeft === dirLeft) {
+      return;
     }
 
-    this.status = newStatus;
+    this.dirLeft = dirLeft;
+    this.running = true;
+
+    let velocity = this.body.getLinearVelocity();
+    let impulse = (-velocity.x + 4 * (dirLeft ? -1 : 1)) * this.body.getMass();
+
+    this.body.applyLinearImpulse(planck.Vec2(impulse, 0), this.body.getWorldCenter());
   }
 
   fire() {
@@ -125,6 +134,20 @@ export default class Character {
       this.lastFireTime = time;
       this.fire();
     } */
+  }
+
+
+  static async load(options, extraOptions) {
+    let [idleTileset, runTileset] = await Promise.all([
+      Tileset.load(options.idleTilesetUrl),
+      Tileset.load(options.runTilesetUrl)
+    ]);
+
+    return new Character({
+      ...extraOptions,
+      idleTileset,
+      runTileset
+    });
   }
 }
 
