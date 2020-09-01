@@ -1,0 +1,281 @@
+let canvas = document.querySelector('canvas');
+let stats = new Stats();
+
+stats.dom.style.left = 'initial';
+stats.dom.style.right = '0';
+document.body.appendChild(stats.dom);
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+
+let ctx = canvas.getContext('2d');
+
+
+let colliders = [{
+  x: 10,
+  y: 300,
+  width: window.innerWidth / 2 - 10,
+  // width: window.innerWidth - 20,
+  height: 50
+}, {
+  x: window.innerWidth / 2,
+  y: 500,
+  width: window.innerWidth / 2,
+  height: 50
+}, {
+  x: window.innerWidth * 3 / 4,
+  y: 10,
+  width: 50,
+  height: window.innerHeight - 20
+}];
+
+let shots = [];
+
+
+class Character {
+  constructor() {
+    this.dirLeft = true;
+    this.position = { x: 100, y: 100 };
+    this.size = { width: 50, height: 50 };
+  }
+
+  get box() {
+    return {
+      ...this.position,
+      ...this.size
+    };
+  }
+
+
+  render(ctx) {
+    ctx.beginPath();
+    ctx.rect(this.position.x, this.position.y, this.size.width, this.size.height);
+    ctx.fill();
+  }
+
+  shoot() {
+    shots.push({
+      position: {
+        x: this.position.x + this.size.width / 2,
+        y: this.position.y + this.size.height / 2
+      },
+      velocity: {
+        x: this.velocity.x + 1 * (this.dirLeft ? -1 : 1),
+        y: this.velocity.y
+      }
+    });
+  }
+
+  update(dt) {
+    this.position.x += this.velocity.x * dt;
+    this.position.y += this.velocity.y * dt;
+
+    let topCollider = null;
+
+    for (let collider of colliders) {
+      if (aabb(collider, this.box)) {
+        let collisions = aabb2(collider, userBox);
+
+        if ((collisions & Side.Top) > 0 /* && topCollider.y > ... */) {
+          topCollider = collider;
+        }
+      }
+    }
+
+    if (topCollider) {
+      if (this.velocity.y > 0) {
+        this.position.y = topCollider.y - this.size.height;
+      }
+
+      this.velocity.y = 0;
+    } else {
+      this.velocity.y += 0.003 * dt;
+    }
+  }
+}
+
+
+let user = {
+  dirLeft: true,
+  position: { x: 100, y: 100 },
+  velocity: { x: 0, y: 0 },
+
+  size: { width: 50, height: 50 },
+
+  shoot() {
+    shots.push({
+      position: {
+        x: this.position.x + this.size.width / 2,
+        y: this.position.y + this.size.height / 2
+      },
+      velocity: {
+        x: this.velocity.x + 1 * (this.dirLeft ? -1 : 1),
+        y: this.velocity.y
+      }
+    });
+  }
+};
+
+
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    user.velocity.y -= 1;
+  }
+
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+
+    user.dirLeft = true;
+    user.velocity.x = -0.3;
+  }
+
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+
+    user.dirLeft = false;
+    user.velocity.x = 0.3;
+  }
+
+  if (event.key === ' ') {
+    event.preventDefault();
+
+    user.shoot();
+  }
+});
+
+window.addEventListener('keyup', (event) => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    user.velocity.x = 0;
+  }
+});
+
+
+function update(dt) {
+  let shotIndicesToRemove = new Set();
+
+  shots.forEach((shot, index) => {
+    shot.position.x += shot.velocity.x * dt;
+    shot.position.y += shot.velocity.y * dt;
+
+    let collides = colliders.some((collider) => aabbPoint(collider, shot.position));
+
+    if (collides) {
+      shotIndicesToRemove.add(index);
+    }
+  });
+
+  for (let index of shotIndicesToRemove) {
+    shots.splice(index, 1);
+  }
+
+
+  user.position.x += user.velocity.x * dt;
+  user.position.y += user.velocity.y * dt;
+
+
+  let userBox = {
+    ...user.position,
+    ...user.size
+  };
+
+  let topCollider = null;
+
+  for (let collider of colliders) {
+    if (aabb(collider, userBox)) {
+      let collisions = aabb2(collider, userBox);
+
+      if ((collisions & Side.Top) > 0 /* && topCollider.y > ... */) {
+        topCollider = collider;
+      }
+    }
+  }
+
+  if (topCollider) {
+    if (user.velocity.y > 0) {
+      user.position.y = topCollider.y - user.size.height;
+    }
+
+    user.velocity.y = 0;
+  } else {
+    user.velocity.y += 0.003 * dt;
+  }
+}
+
+let time = Date.now();
+
+setInterval(() => {
+  let dt = Date.now() - time;
+  time += dt;
+
+  update(dt);
+}, 1e3 / 60);
+
+
+function render() {
+  stats.begin();
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.beginPath();
+  ctx.rect(user.position.x, user.position.y, user.size.width, user.size.height);
+  ctx.fill();
+
+
+  for (let collider of colliders) {
+    ctx.beginPath();
+    ctx.rect(collider.x, collider.y, collider.width, collider.height);
+    ctx.strokeStyle = '#ff0000';
+    ctx.stroke();
+  }
+
+  for (let shot of shots) {
+    ctx.beginPath();
+    ctx.arc(shot.position.x, shot.position.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+
+  stats.end();
+
+  requestAnimationFrame(render);
+}
+
+requestAnimationFrame(render);
+
+
+function aabb(a, b) {
+  return (b.x <= a.x + a.width)
+    && (b.x + b.width >= a.x)
+    && (b.y <= a.y + a.height)
+    && (b.y + b.height >= a.y);
+}
+
+
+let Side = {
+  Left: 1,
+  Right: 2,
+  Top: 4,
+  Bottom: 8
+};
+
+function aabb2(collider, box) {
+  let result = 0;
+
+  if (box.y <= collider.y && box.y + box.height >= collider.y) {
+    result |= Side.Top;
+  }
+
+  return result;
+}
+
+
+function aabbPoint(collider, point) {
+  return point.x >= collider.x
+    && point.x <= collider.x + collider.width
+    && point.y >= collider.y
+    && point.y <= collider.y + collider.height;
+}
+

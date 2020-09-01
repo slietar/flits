@@ -1,0 +1,586 @@
+let canvas = document.querySelector('canvas');
+let stats = new Stats();
+
+stats.dom.style.left = 'initial';
+stats.dom.style.right = '0';
+document.body.appendChild(stats.dom);
+
+/* canvas.width = window.innerWidth;
+canvas.height = window.innerHeight; */
+
+
+let ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+
+/* let colliders = [{
+  x: 10,
+  y: 300,
+  width: window.innerWidth / 2 - 10,
+  width: window.innerWidth - 20,
+  height: 50
+}, {
+  x: window.innerWidth / 2,
+  y: 500
+  width: window.innerWidth / 2
+  height: 50
+}, {
+  x: window.innerWidth * 3 / 4,
+  y: 10,
+  width: 50,
+  height: window.innerHeight - 20
+}];
+
+
+let characters = [];
+let shots = [];
+let map = null; */
+
+
+const Options = {
+  bulletVelocity: 0.2, // pixels / ms
+  jumpingVelocity: 0.4, // pixels / ms
+  gravity: 0.0015, // pixel / ms / ms
+  runningVelocity: 0.08 // pixel / ms
+};
+
+
+class Game {
+  constructor(map) {
+    this.bullets = [];
+    this.characters = [];
+    this.colliders = [];
+    this.map = map;
+
+    for (let collider of map.colliders) {
+      this.colliders.push(collider);
+    }
+  }
+
+  render(ctx) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    this.map.render(ctx);
+
+    for (let bullet of this.bullets) {
+      bullet.render(ctx);
+    }
+
+    for (let collider of this.colliders) {
+      ctx.beginPath();
+      ctx.rect(collider.x, collider.y, collider.width, collider.height);
+      ctx.strokeStyle = '#ff0000';
+      ctx.stroke();
+    }
+
+    for (let character of this.characters) {
+      character.render(ctx);
+    }
+  }
+
+  update(dt) {
+    for (let bullet of this.bullets) {
+      bullet.update(dt);
+    }
+
+    for (let character of this.characters) {
+      character.update(dt);
+    }
+  }
+}
+
+
+class Character {
+  constructor(options, game) {
+    this.options = options;
+    this.game = game;
+
+    this.dirLeft = true;
+    this.grounded = false;
+    this.position = { x: 100, y: 90 };
+    this.velocity = { x: 0, y: 0 };
+    this.size = { width: 20, height: 20 };
+
+    this.currentTileset = this.options.idleTileset;
+  }
+
+  get box() {
+    return {
+      ...this.position,
+      ...this.size
+    };
+  }
+
+
+  render(ctx) {
+    /* ctx.beginPath();
+    ctx.rect(this.position.x, this.position.y, this.size.width, this.size.height);
+    ctx.fill(); */
+
+    let imageIndex = Math.round(Date.now() / 100) % this.currentTileset.length;
+
+    /* ctx.translate(this.position.x, this.position.y);
+    ctx.scale(-1, 1);
+    ctx.translate(-this.position.x - this.size.width, -this.position.y); */
+    this.currentTileset[imageIndex](ctx, this.position, { width: this.size.width, height: this.size.height }, /* flip */ this.dirLeft);
+  }
+
+  setIdle() {
+    this.currentTileset = this.options.idleTileset;
+    this.velocity.x = 0;
+  }
+
+  setJumping() {
+    if (this.grounded) {
+      this.velocity.y += -Options.jumpingVelocity;
+    }
+  }
+
+  setRunning(left) {
+    this.currentTileset = this.options.runTileset;
+    this.dirLeft = left;
+    this.velocity.x = Options.runningVelocity * (left ? -1 : 1);
+  }
+
+  shoot() {
+    this.game.bullets.push(new Bullet({
+      image: this.options.bulletImage,
+      position: {
+        x: this.position.x + this.size.width * (this.dirLeft ? 0 : 1),
+        y: this.position.y + this.size.height * 0.7
+      },
+      velocity: {
+        x: this.velocity.x + Options.bulletVelocity * (this.dirLeft ? -1 : 1),
+        y: this.velocity.y
+      }
+    }, this.game));
+  }
+
+  update(dt) {
+    let oldPosition = {
+      x: this.position.x,
+      y: this.position.y
+    };
+
+    this.position.x += this.velocity.x * dt;
+    this.position.y += this.velocity.y * dt;
+
+    let colliderTop = null;
+
+    for (let collider of this.game.colliders) {
+      if (aabb2(collider, this.box)) {
+        let sides = aabb2Side(collider, this.box);
+
+        if ((sides & Side.Top) > 0 /* && topCollider.y > ... */) {
+          colliderTop = collider;
+        }
+      }
+    }
+
+    this.grounded = colliderTop !== null;
+
+    if (colliderTop) {
+      if (this.velocity.y > 0) {
+        this.position.y = colliderTop.y - this.size.height;
+      }
+
+      this.velocity.y = 0;
+    } else {
+      this.velocity.y += Options.gravity * dt;
+    }
+
+
+    for (let collider of this.game.colliders) {
+      if (aabb2(collider, this.box)) {
+        let sides2 = aabb2Side2(collider, this.box, oldPosition);
+
+        if ((sides2 & Side.Bottom) > 0) {
+          this.position.y = collider.y + collider.height;
+          this.velocity.y = 0;
+
+          break;
+        }
+      }
+    }
+
+    if (0) {
+      if (this.velocity.x > 0) {
+        this.position.x = colliderLeft.x - this.size.width;
+      }
+
+      this.velocity.x = 0;
+    }
+  }
+}
+
+
+class Bullet {
+  constructor(options, game) {
+    this.options = options;
+    this.game = game;
+
+    this.position = options.position;
+    this.velocity = options.velocity;
+  }
+
+  render(ctx) {
+    let image = this.options.image;
+
+    ctx.drawImage(image,
+      0, 0,
+      image.width,
+      image.height,
+      this.position.x - image.width / 2,
+      this.position.y - image.height / 2,
+      image.width,
+      image.height
+    );
+
+    /* ctx.beginPath();
+    ctx.arc(this.position.x, this.position.y, 1, 0, Math.PI * 2);
+    ctx.fill(); */
+  }
+
+  update(dt) {
+    this.position.x += this.velocity.x * dt;
+    this.position.y += this.velocity.y * dt;
+
+    for (let collider of game.colliders) {
+      if (aabbPoint(collider, this.position)) {
+        this.game.bullets.splice(this.game.bullets.indexOf(this), 1);
+      }
+    }
+  }
+}
+
+
+class Map {
+  constructor(data, options) {
+    // this.data = data;
+    this.options = options;
+
+    this.colliderLayer = data.layers.find((layer) => layer.name === 'colliders');
+    this.tilemapLayer = data.layers.find((layer) => layer.name === 'tilemap');
+
+    this.size = {
+      width: data.width * data.tilewidth,
+      height: data.height * data.tileheight
+    };
+  }
+
+  get colliders() {
+    /* let colliders = [];
+
+    for (let y = 0; y < this.tilemapLayer.height; y++) {
+      for (let x = 0; x < this.tilemapLayer.width; x++) {
+        let index = y * this.tilemapLayer.width + x;
+        let value = this.tilemapLayer.data[index];
+
+        if (value === 1) {
+          colliders.push({
+            x: x * 20,
+            y: y * 20,
+            width: 20,
+            height: 20
+          });
+        }
+      }
+    }
+
+    return colliders; */
+
+    return this.colliderLayer.objects.map((object) => ({
+      x: object.x,
+      y: object.y,
+      width: object.width,
+      height: object.height
+    }));
+  }
+
+  render(ctx) {
+    for (let y = 0; y < this.tilemapLayer.height; y++) {
+      for (let x = 0; x < this.tilemapLayer.width; x++) {
+        let index = y * this.tilemapLayer.width + x;
+        let value = this.tilemapLayer.data[index];
+
+        if (value === 1) {
+          let image = this.options.blockImage;
+
+          ctx.drawImage(image,
+            0, 0,
+            image.width,
+            image.height,
+            x * image.width,
+            y * image.height,
+            image.width,
+            image.height
+          );
+        }
+      }
+    }
+  }
+}
+
+
+
+
+
+(async () => {
+  let res = await fetch('./assets/map.json');
+  let mapData = await res.json();
+
+  let map = new Map(mapData, {
+    blockImage: await loadImage('./assets/block.png')
+  });
+
+  let game = new Game(map);
+  window.game = game;
+
+  let player = new Character({
+    bulletImage: await loadImage('./assets/bullet.png'),
+    idleTileset: tileset(await loadImage('./assets/character_idle.png'), { width: 20, height: 20 }),
+    runTileset: tileset(await loadImage('./assets/character_run.png'), { width: 20, height: 20 })
+  }, game);
+
+  game.characters.push(player);
+
+
+  // ----
+
+  let mapRatio = map.size.width / map.size.height;
+  let windowRatio = window.innerWidth / window.innerHeight;
+
+  let scale = mapRatio < windowRatio
+    ? window.innerHeight / map.size.height
+    : window.innerWidth / map.size.width;
+
+  scale = Math.floor(scale);
+
+  canvas.width = map.size.width;
+  canvas.height = map.size.height;
+  canvas.style.transform = `scale(${scale})`;
+
+  // ----
+
+
+
+  let time = Date.now();
+
+  setInterval(() => {
+    let dt = Date.now() - time;
+    time += dt;
+
+    game.update(Math.min(dt, 1e3 / 30));
+  }, 1e3 / 60);
+
+
+  let render = () => {
+    stats.begin();
+    game.render(ctx);
+    stats.end();
+
+    requestAnimationFrame(render);
+  };
+
+  requestAnimationFrame(render);
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      player.setJumping();
+    }
+
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      player.setRunning(true);
+    }
+
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      player.setRunning(false);
+    }
+
+    if (event.key === ' ') {
+      event.preventDefault();
+      player.shoot();
+    }
+  });
+
+  window.addEventListener('keyup', (event) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      player.setIdle();
+    }
+  });
+
+})().catch((err) => {
+  console.error(err);
+});
+
+
+
+
+function update(dt) {
+  let shotIndicesToRemove = new Set();
+
+  shots.forEach((shot, index) => {
+    shot.position.x += shot.velocity.x * dt;
+    shot.position.y += shot.velocity.y * dt;
+
+    let collides = colliders.some((collider) => aabbPoint(collider, shot.position));
+
+    if (collides) {
+      shotIndicesToRemove.add(index);
+    }
+  });
+
+  for (let index of shotIndicesToRemove) {
+    shots.splice(index, 1);
+  }
+
+
+  for (let character of characters) {
+    character.update(dt);
+  }
+}
+
+/* let time = Date.now();
+
+setInterval(() => {
+  let dt = Date.now() - time;
+  time += dt;
+
+  update(dt);
+}, 1e3 / 60); */
+
+
+function render() {
+  stats.begin();
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (map) {
+    map.render(ctx);
+  }
+
+  for (let character of characters) {
+    character.render(ctx);
+  }
+
+
+  for (let collider of colliders) {
+    ctx.beginPath();
+    ctx.rect(collider.x, collider.y, collider.width, collider.height);
+    ctx.strokeStyle = '#ff0000';
+    ctx.stroke();
+  }
+
+  for (let shot of shots) {
+    ctx.beginPath();
+    ctx.arc(shot.position.x, shot.position.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+
+  stats.end();
+
+  requestAnimationFrame(render);
+}
+
+// requestAnimationFrame(render);
+
+
+function aabb2(a, b) {
+  return (b.x <= a.x + a.width)
+    && (b.x + b.width >= a.x)
+    && (b.y <= a.y + a.height)
+    && (b.y + b.height >= a.y);
+}
+
+
+let Side = {
+  Left: 1,
+  Right: 2,
+  Top: 4,
+  Bottom: 8
+};
+
+function aabb2Side(collider, box) {
+  let result = 0;
+
+  if (box.y <= collider.y && box.y + box.height >= collider.y) {
+    result |= Side.Top;
+  }
+
+  if (box.x <= collider.x && box.x + box.width >= collider.x) {
+    result |= Side.Left;
+  }
+
+  return result;
+}
+
+function aabb2Side2(collider, box, oldPosition) {
+  let result = 0;
+
+  if (oldPosition.y > collider.y + collider.height && box.y < collider.y + collider.height) {
+    result |= Side.Bottom;
+  }
+
+  return result;
+}
+
+
+function aabbPoint(collider, point) {
+  return point.x >= collider.x
+    && point.x <= collider.x + collider.width
+    && point.y >= collider.y
+    && point.y <= collider.y + collider.height;
+}
+
+
+function loadImage(url) {
+  let image = new Image();
+  image.src = url;
+
+  return new Promise((resolve) => {
+    image.addEventListener('load', () => {
+      resolve(image);
+    });
+  });
+}
+
+function tileset(image, tileSize) {
+  let numWidth = image.width / tileSize.width;
+  let numHeight = image.height / tileSize.height;
+
+  let funcs = [];
+
+  for (let tileY = 0; tileY < numHeight; tileY++) {
+    for (let tileX = 0; tileX < numWidth; tileX++) {
+      funcs.push((ctx, position, outSize = tileSize, flip = false) => {
+        if (flip) {
+          ctx.translate(position.x, position.y);
+          ctx.scale(-1, 1);
+          ctx.translate(-position.x - outSize.width, -position.y);
+        }
+
+        ctx.drawImage(image,
+          tileX * tileSize.width,
+          tileY * tileSize.height,
+          tileSize.width,
+          tileSize.height,
+          position.x,
+          position.y,
+          outSize.width,
+          outSize.height
+        );
+
+        if (flip) {
+          ctx.resetTransform();
+        }
+      });
+    }
+  }
+
+  return funcs;
+}
+
