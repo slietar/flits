@@ -7,13 +7,15 @@ export class Flag {
   constructor(options) {
     this.key = options.key;
     this.physScale = options.physScale;
+    this.spawnPoint = options.spawnPoint;
     this.tileset = options.tileset;
 
     this.carrier = null;
+    this.isAtSpawnPoint = true;
 
     this.body = options.world.createDynamicBody({
       allowSleep: false,
-      position: planck.Vec2(options.position.x, options.position.y),
+      position: this.spawnPoint,
       gravityScale: 0
     });
 
@@ -38,8 +40,17 @@ export class Flag {
     });
   }
 
+  respawn() {
+    this.isAtSpawnPoint = true;
+
+    this.body.setActive(true);
+    this.body.setPosition(this.spawnPoint);
+  }
+
   setCarrier(carrier) {
     this.carrier = carrier;
+    this.isAtSpawnPoint = false;
+
     this.body.setActive(false);
   }
 

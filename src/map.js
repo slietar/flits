@@ -93,11 +93,11 @@ export class GameMap {
           if (tile.flag !== void 0) {
             this.flags.push(new Flag({
               key: tile.flag,
-              position: {
+              physScale: this.physScale,
+              spawnPoint: {
                 x: (x + 0.5) * this.tileSize.width * this.physScale,
                 y: (y + 0.5) * this.tileSize.height * this.physScale
               },
-              physScale: this.physScale,
               tileset: options.resources.flagTilesets[tile.flag],
               world: this.world
             }));

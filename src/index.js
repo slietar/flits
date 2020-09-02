@@ -213,7 +213,11 @@ async function main() {
     let flag = findFlag(bodyA, bodyB);
 
     if (flag && character) {
-      if (flag.key !== character.key) {
+      if (flag.key == character.key) {
+        setTimeout(() => {
+          flag.respawn();
+        });
+      } else {
         flag.setCarrier(character);
         character.takeFlag(flag);
 
