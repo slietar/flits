@@ -1,6 +1,6 @@
 import planck from 'planck-js';
 
-import { Flag } from './flag';
+import { Flag, FlagBase } from './flag';
 import * as util from './util';
 
 
@@ -75,6 +75,7 @@ export class GameMap {
     let metaLayer = this.layers.find((layer) => layer.name === 'Meta');
 
     this.flags = [];
+    this.flagBases = [];
     this.spawnPoints = [];
 
     if (metaLayer) {
@@ -90,23 +91,30 @@ export class GameMap {
           let tileset = this.getTileset(value);
           let tile = tileset.tileset.tiles[value - tileset.firstgid];
 
+          let position = {
+            x: (x + 0.5) * this.tileSize.width * this.physScale,
+            y: (y + 0.5) * this.tileSize.height * this.physScale
+          };
+
           if (tile.flag !== void 0) {
             this.flags.push(new Flag({
               key: tile.flag,
               physScale: this.physScale,
-              spawnPoint: {
-                x: (x + 0.5) * this.tileSize.width * this.physScale,
-                y: (y + 0.5) * this.tileSize.height * this.physScale
-              },
+              spawnPoint: position,
               tileset: options.resources.flagTilesets[tile.flag],
+              world: this.world
+            }));
+
+            this.flagBases.push(new FlagBase({
+              key: tile.flag,
+              position,
               world: this.world
             }));
           }
 
           if (tile.spawn !== void 0) {
             this.spawnPoints.push({
-              x: (x + 0.5) * this.tileSize.width * this.physScale,
-              y: (y + 0.5) * this.tileSize.height * this.physScale,
+              ...position,
               key: tile.spawn
             });
           }
@@ -130,6 +138,13 @@ export class GameMap {
     }
 
     return null;
+  }
+
+
+  reset() {
+    for (let flag of this.flags) {
+      flag.reset();
+    }
   }
 
 
@@ -171,6 +186,10 @@ export class GameMap {
 
     for (let fixture = this.body.getFixtureList(); fixture; fixture = fixture.getNext()) {
       util.renderFixture(ctx, fixture, this.physScale, 'rgba(255, 0, 0, 0.4)');
+    }
+
+    for (let flagBase of this.flagBases) {
+      util.renderFixture(ctx, flagBase.body.getFixtureList(), this.physScale, 'pink');
     }
   }
 

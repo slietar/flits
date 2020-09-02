@@ -40,7 +40,8 @@ export class Flag {
     });
   }
 
-  respawn() {
+  reset() {
+    this.carrier = null;
     this.isAtSpawnPoint = true;
 
     this.body.setActive(true);
@@ -72,6 +73,24 @@ export class Flag {
     }
 
     util.renderFixture(ctx, this.body.getFixtureList(), this.physScale, 'blue');
+  }
+}
+
+
+export class FlagBase {
+  constructor(options) {
+    this.key = options.key;
+
+    this.body = options.world.createBody({
+      position: options.position
+    });
+
+    this.body.createFixture({
+      filterCategoryBits: 0b10000,
+      filterMaskBits: 0b00010,
+      isSensor: true,
+      shape: planck.Box(0.5, 0.5)
+    });
   }
 }
 

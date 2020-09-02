@@ -29,10 +29,35 @@ class Game {
     this.map = null;
     this.particles = new Set();
 
+    this.scoreTag = document.querySelector('.score');
+    this.scores = [0, 0];
+
     this.world = new planck.World({
       gravity: planck.Vec2(0, options.settings.gravity)
     });
   }
+
+  reset() {
+    for (let character of this.characters) {
+      character.reset();
+    }
+
+    for (let bullet of this.bullets) {
+      bullet.destroy();
+    }
+
+    this.bullets.clear();
+    this.particles.clear();
+    this.map.reset();
+  }
+
+  win(key) {
+    this.scores[key]++;
+    this.reset();
+
+    this.scoreTag.innerText = `${this.scores[0]} - ${this.scores[1]}`;
+  }
+
 
   render(canvas, ctx) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -170,6 +195,14 @@ async function main() {
     }
   };
 
+  let findFlagBase = (bodyA, bodyB) => {
+    for (let flagBase of game.map.flagBases) {
+      if (flagBase.body === bodyA || flagBase.body === bodyB) {
+        return flagBase;
+      }
+    }
+  };
+
   game.world.on('begin-contact', (contact) => {
     let bodyA = contact.getFixtureA().getBody();
     let bodyB = contact.getFixtureB().getBody();
@@ -216,11 +249,23 @@ async function main() {
     if (flag && character) {
       if (flag.key == character.key) {
         setTimeout(() => {
-          flag.respawn();
+          flag.reset();
         });
       } else {
         flag.setCarrier(character);
         character.takeFlag(flag);
+
+        return;
+      }
+    }
+
+    let flagBase = findFlagBase(bodyA, bodyB);
+
+    if (flagBase && character) {
+      if (character.key === flagBase.key && character.carriedFlag) {
+        setTimeout(() => {
+          game.win(character.key);
+        });
 
         return;
       }

@@ -43,9 +43,13 @@ export class Bullet {
     });
   }
 
+  destroy() {
+    this.world.destroyBody(this.body);
+  }
+
   hitGround(position) {
     setTimeout(() => {
-      this.world.destroyBody(this.body);
+      this.destroy();
     });
 
     this.game.particles.add(

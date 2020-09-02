@@ -47,8 +47,8 @@ export default class Character {
 
     this.fixture = this.body.createFixture({
       density: 1,
-      filterCategoryBits: 0b0010,
-      filterMaskBits: 0b1101,
+      filterCategoryBits: 0b00010,
+      filterMaskBits: 0b11101,
       shape: planck.Box(hitbox.width / 2, hitbox.height / 2)
     });
 
@@ -132,8 +132,6 @@ export default class Character {
         })
       );
 
-      this.health = 3;
-
       if (this.carriedFlag) {
         this.carriedFlag.drop(this.body.getPosition());
         this.carriedFlag = null;
@@ -145,7 +143,13 @@ export default class Character {
     }
   }
 
+  reset() {
+    this.carriedFlag = null;
+    this.respawn();
+  }
+
   respawn() {
+    this.health = 3;
     this.body.setPosition(util.chooseRandomly(this.spawnPoints));
   }
 
