@@ -1,12 +1,15 @@
 import planck from 'planck-js';
 
+import { ParticleAnimation } from './particle';
 import * as util from './util';
 
 
 export class Bullet {
   constructor(options) {
-    this.image = options.image;
+    this.image = options.resources.bulletImage;
     this.physScale = options.physScale;
+    this.game = options.game;
+    this.resources = options.resources;
     this.world = options.world;
 
     this.body = options.world.createDynamicBody({
@@ -27,10 +30,19 @@ export class Bullet {
     this.body.createFixture(planck.Box(hitbox.width / 2, hitbox.height / 2));
   }
 
-  destroy() {
+  hitGround(position) {
     setTimeout(() => {
       this.world.destroyBody(this.body);
     });
+
+    this.game.particles.add(
+      new ParticleAnimation({
+        game: this.game,
+        position, // : this.body.getPosition(),
+        physScale: this.physScale,
+        tileset: this.resources.impactTileset
+      })
+    );
   }
 
   render(ctx) {

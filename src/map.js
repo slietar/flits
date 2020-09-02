@@ -3,7 +3,7 @@ import planck from 'planck-js';
 import * as util from './util';
 
 
-export class Map {
+export class GameMap {
   constructor(options) {
     this.layers = options.layers;
     this.size = options.size;
@@ -36,7 +36,7 @@ export class Map {
               let tileset = this.getTileset(value);
               let tile = tileset.tileset.tiles[value - tileset.firstgid];
 
-              collides = tile.collides;
+              collides = tile.collides || false;
             }
           }
 
@@ -163,7 +163,7 @@ export class Map {
       })
     );
 
-    return new Map({
+    return new GameMap({
       ...options,
       layers: mapData.layers
         .filter((layerData) => layerData.visible)
@@ -187,6 +187,7 @@ export class Map {
 
 export class Tileset {
   constructor(options) {
+    this.animations = options.animations;
     this.image = options.image;
     this.name = options.name;
     this.tileSize = options.tileSize;
@@ -195,10 +196,7 @@ export class Tileset {
     this.tiles = [];
 
     for (let index = 0; index < this.tileCount; index++) {
-      this.tiles[index] = {
-        ...options.tiles[index],
-        collides: (options.tiles[index] && options.tiles[index].collides) || false
-      };
+      this.tiles[index] = options.tiles[index] || {};
     }
   }
 
@@ -214,11 +212,49 @@ export class Tileset {
     };
   }
 
+  renderAnimation(options /* position: center in pixel coords */) {
+    let animation = this.animations[0];
+    let initialTime = Date.now();
+
+    return (ctx) => {
+      let time = Date.now() - initialTime;
+      let tileIndex = -1;
+
+      for (let [frameTime, frameTileIndex] of animation) {
+        if (frameTime >= time) {
+          tileIndex = frameTileIndex;
+          break;
+        }
+      }
+
+      if (tileIndex < 0) {
+        return true;
+      }
+
+      let { image, x, y } = this.getTile(tileIndex);
+
+      ctx.drawImage(
+        image,
+        x, y,
+        this.tileSize.width,
+        this.tileSize.height,
+        options.position.x - this.tileSize.width / 2,
+        options.position.y - this.tileSize.height / 2,
+        this.tileSize.width,
+        this.tileSize.height
+      );
+
+      return false;
+    };
+  }
+
+
   static async load(tilesetUrlRaw) {
     let tilesetUrl = new URL(tilesetUrlRaw, self.location);
     let tilesetData = await (await fetch(tilesetUrl)).json();
     let image = await util.loadImage(new URL(tilesetData.image, tilesetUrl).href);
 
+    let animations = [];
     let tiles = {};
 
     for (let tileData of (tilesetData.tiles || [])) {
@@ -229,9 +265,22 @@ export class Tileset {
       }
 
       tiles[tileData.id] = tile;
+
+      if (tileData.animation) {
+        let animation = new Map();
+        let cumulatedTime = 0;
+
+        for (let frameData of tileData.animation) {
+          animation.set(cumulatedTime, frameData.tileid);
+          cumulatedTime += frameData.duration;
+        }
+
+        animations.push(animation);
+      }
     }
 
     return new Tileset({
+      animations,
       image,
       name: tilesetData.name,
       size: {

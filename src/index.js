@@ -2,7 +2,7 @@ import planck from 'planck-js';
 import Stats from 'stats.js';
 
 import Character from './character';
-import { Map, Tileset } from './map';
+import { GameMap, Tileset } from './map';
 import * as util from './util';
 
 
@@ -26,6 +26,7 @@ class Game {
     this.characters = [];
     this.bullets = new Set();
     this.map = null;
+    this.particles = new Set();
 
     this.world = new planck.World({
       gravity: planck.Vec2(0, options.settings.gravity)
@@ -43,6 +44,10 @@ class Game {
 
     for (let bullet of this.bullets) {
       bullet.render(ctx);
+    }
+
+    for (let particle of this.particles) {
+      particle.render(ctx);
     }
   }
 
@@ -74,7 +79,7 @@ async function main() {
 
   // -- Map --
 
-  let map = await Map.load('./assets/tiled/map0.json', {
+  let map = await GameMap.load('./assets/tiled/map0.json', {
     physScale: Settings.physScale,
     world: game.world
   });
@@ -84,23 +89,42 @@ async function main() {
 
   // -- Character --
 
-  let spawnPoint = util.chooseRandomly(map.spawnPoints.filter((point) => point.key === 0));
+  let resources = await util.loadResources({
+    bulletImage: util.loadImage('./assets/bullet.png'),
+    idleTileset: Tileset.load('./assets/player/player_idle.json'),
+    impactTileset: Tileset.load('./assets/impact.json'),
+    jumpTileset: Tileset.load('./assets/player/player_jump.json'),
+    runTileset: Tileset.load('./assets/player/player_run.json')
+  });
 
-  let player = await Character.load({
-    bulletImageUrl: './assets/bullet.png',
-    idleTilesetUrl: './assets/player/player_idle.json',
-    jumpTilesetUrl: './assets/player/player_jump.json',
-    runTilesetUrl: './assets/player/player_run.json',
-  }, {
+  let spawnPoint1 = util.chooseRandomly(map.spawnPoints.filter((point) => point.key === 0));
+  let spawnPoint2 = util.chooseRandomly(map.spawnPoints.filter((point) => point.key === 1));
+
+
+  let player1 = new Character({
     game,
-    position: spawnPoint,
+    position: spawnPoint1,
     physScale: Settings.physScale,
+    resources,
     world: game.world,
 
     settings: Settings
   });
 
-  game.characters.push(player);
+  game.characters.push(player1);
+
+
+  let player2 = new Character({
+    game,
+    position: spawnPoint2,
+    physScale: Settings.physScale,
+    resources,
+    world: game.world,
+
+    settings: Settings
+  });
+
+  game.characters.push(player2);
 
   game.world.on('begin-contact', (contact) => {
     let bodyA = contact.getFixtureA().getBody();
@@ -109,8 +133,16 @@ async function main() {
     if (bodyA === map.body || bodyB === map.body) {
       for (let bullet of game.bullets) {
         if (bullet.body === bodyA || bullet.body === bodyB) {
-          bullet.destroy();
+          let manifold = contact.getWorldManifold();
+          let point = manifold.points[0];
+
+          bullet.hitGround({
+            x: point.x,
+            y: point.y
+          });
+
           game.bullets.delete(bullet);
+
           return;
         }
       }
@@ -202,32 +234,32 @@ async function main() {
   window.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowUp') {
       event.preventDefault();
-      player.setJumping();
+      player1.setJumping();
     }
 
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      player.setRunning(true);
+      player1.setRunning(true);
     }
 
     if (event.key === 'ArrowRight') {
       event.preventDefault();
-      player.setRunning(false);
+      player1.setRunning(false);
     }
 
     if (event.key === ' ') {
       event.preventDefault();
-      player.firing = true;
+      player1.firing = true;
     }
   });
 
   window.addEventListener('keyup', (event) => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      player.setIdle();
+      player1.setIdle();
     }
 
     if (event.key === ' ') {
-      player.firing = false;
+      player1.firing = false;
     }
   });
 

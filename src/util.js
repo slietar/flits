@@ -3,6 +3,7 @@ export function chooseRandomly(arr) {
   return arr[index];
 }
 
+
 export function loadImage(url) {
   let image = new Image();
   image.src = url;
@@ -12,6 +13,34 @@ export function loadImage(url) {
       resolve(image);
     });
   });
+}
+
+
+export async function loadResources(obj) {
+  /* let result = {};
+  let promises = [];
+
+  for (let [name, promise] of Object.entries(obj)) {
+    promises.push(
+      promise.then((resource) => {
+        resources[name] = resource;
+      })
+    );
+  }
+
+  await Promise.all(promises);
+  return result; */
+
+
+  let resources = {};
+
+  await Promise.all(
+    Object.entries(obj).map(async ([name, promise]) => {
+      resources[name] = await promise;
+    })
+  );
+
+  return resources;
 }
 
 

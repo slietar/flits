@@ -8,11 +8,7 @@ import * as util from './util';
 export default class Character {
   constructor(options) {
     this.game = options.game;
-
-    this.bulletImage = options.bulletImage;
-    this.idleTileset = options.idleTileset;
-    this.jumpTileset = options.jumpTileset;
-    this.runTileset = options.runTileset;
+    this.resources = options.resources;
 
     this.body = options.world.createDynamicBody({
       allowSleep: false,
@@ -31,8 +27,8 @@ export default class Character {
     this.running = false;
 
     this.size = {
-      width: options.idleTileset.tileSize.width * options.physScale,
-      height: options.idleTileset.tileSize.height * options.physScale
+      width: this.resources.idleTileset.tileSize.width * options.physScale,
+      height: this.resources.idleTileset.tileSize.height * options.physScale
     };
 
     let hitbox = options.hitbox || {
@@ -48,9 +44,9 @@ export default class Character {
   get currentTileset() {
     return this.grounded
       ? this.running
-        ? this.runTileset
-        : this.idleTileset
-      : this.jumpTileset;
+        ? this.resources.runTileset
+        : this.resources.idleTileset
+      : this.resources.jumpTileset;
   }
 
   get grounded() {
@@ -164,7 +160,9 @@ export default class Character {
         y: velocity.y
       },
 
+      game: this.game,
       physScale: this.physScale,
+      resources: this.resources,
       world: this.game.world
     }, this.game));
   }
@@ -176,24 +174,6 @@ export default class Character {
       this.lastFireTime = time;
       this.fire();
     }
-  }
-
-
-  static async load(options, extraOptions) {
-    let [bulletImage, idleTileset, jumpTileset, runTileset] = await Promise.all([
-      util.loadImage(options.bulletImageUrl),
-      Tileset.load(options.idleTilesetUrl),
-      Tileset.load(options.jumpTilesetUrl),
-      Tileset.load(options.runTilesetUrl)
-    ]);
-
-    return new Character({
-      ...extraOptions,
-      bulletImage,
-      idleTileset,
-      jumpTileset,
-      runTileset
-    });
   }
 }
 
