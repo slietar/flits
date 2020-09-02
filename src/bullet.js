@@ -27,7 +27,11 @@ export class Bullet {
       height: this.image.height * options.physScale * 0.1
     };
 
-    this.body.createFixture(planck.Box(hitbox.width / 2, hitbox.height / 2));
+    this.body.createFixture({
+      filterCategoryBits: 0b100,
+      filterMaskBits: 0b11,
+      shape: planck.Box(hitbox.width / 2, hitbox.height / 2)
+    });
   }
 
   hitGround(position) {

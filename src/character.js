@@ -36,9 +36,19 @@ export default class Character {
       height: this.size.height
     };
 
-    this.fixture = this.body.createFixture(planck.Box(hitbox.width / 2, hitbox.height / 2), 1 /* density */);
-    this.sensorFixture = this.body.createFixture(planck.Box(hitbox.width / 2 * 0.8, 0.1, planck.Vec2(0, 0.5)));
-    this.sensorFixture.setSensor(true);
+    this.fixture = this.body.createFixture({
+      density: 1,
+      filterCategoryBits: 0b10,
+      filterMaskBits: 0b101,
+      shape: planck.Box(hitbox.width / 2, hitbox.height / 2)
+    });
+
+    this.sensorFixture = this.body.createFixture({
+      filterCategoryBits: 0b10,
+      filterMaskBits: 0b1,
+      isSensor: true,
+      shape: planck.Box(hitbox.width / 2 * 0.8, 0.1, planck.Vec2(0, 0.5))
+    });
   }
 
   get currentTileset() {

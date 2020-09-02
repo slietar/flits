@@ -46,14 +46,19 @@ export class GameMap {
             }
           } else {
             if (startX >= 0) {
-              let fixture = this.body.createFixture(planck.Box(
-                this.tileSize.width * (x - startX) / 2 * this.physScale,
-                this.tileSize.height / 2 * this.physScale,
-                planck.Vec2(
-                  (startX + (x - startX) / 2) * this.tileSize.width * this.physScale,
-                  (y + 0.5) * this.tileSize.height * this.physScale
-                ),
-              ), { friction: 0 });
+              let fixture = this.body.createFixture({
+                filterCategoryBits: 0b1,
+                filterMaskBits: 0b110,
+                friction: 0,
+                shape: planck.Box(
+                  this.tileSize.width * (x - startX) / 2 * this.physScale,
+                  this.tileSize.height / 2 * this.physScale,
+                  planck.Vec2(
+                    (startX + (x - startX) / 2) * this.tileSize.width * this.physScale,
+                    (y + 0.5) * this.tileSize.height * this.physScale
+                  )
+                )
+              });
 
               this.fixtures.add(fixture);
             }

@@ -126,33 +126,58 @@ async function main() {
 
   game.characters.push(player2);
 
+
+  let findBullet = (bodyA, bodyB) => {
+    for (let bullet of game.bullets) {
+      if (bullet.body === bodyA || bullet.body === bodyB) {
+        return bullet;
+      }
+    }
+  };
+
+  let findCharacter = (bodyA, bodyB) => {
+    for (let character of game.characters) {
+      if (character.body === bodyA || character.body === bodyB) {
+        return character;
+      }
+    }
+  };
+
   game.world.on('begin-contact', (contact) => {
     let bodyA = contact.getFixtureA().getBody();
     let bodyB = contact.getFixtureB().getBody();
 
-    if (bodyA === map.body || bodyB === map.body) {
-      for (let bullet of game.bullets) {
-        if (bullet.body === bodyA || bullet.body === bodyB) {
-          let manifold = contact.getWorldManifold();
-          let point = manifold.points[0];
+    let isGround = bodyA === map.body || bodyB === map.body;
 
-          bullet.hitGround({
-            x: point.x,
-            y: point.y
-          });
+    let bullet = findBullet(bodyA, bodyB);
 
-          game.bullets.delete(bullet);
+    if (isGround) {
+      if (bullet) {
+        let manifold = contact.getWorldManifold();
+        let point = manifold.points[0];
 
-          return;
-        }
+        bullet.hitGround({
+          x: point.x,
+          y: point.y
+        });
+
+        game.bullets.delete(bullet);
+
+        return;
       }
 
-      for (let character of game.characters) {
-        if (character.body === bodyA || character.body === bodyB) {
-          character.beginContact(contact);
-          return;
-        }
+      let character = findCharacter(bodyA, bodyB);
+
+      if (character) {
+        character.beginContact(contact);
+        return;
       }
+    }
+
+    let character = findCharacter(bodyA, bodyB);
+
+    if (bullet && character) {
+      // ...
     }
   });
 
@@ -160,23 +185,13 @@ async function main() {
     let bodyA = contact.getFixtureA().getBody();
     let bodyB = contact.getFixtureB().getBody();
 
-    if (bodyA === map.body || bodyB === map.body) {
-      for (let character of game.characters) {
-        if (character.body === bodyA || character.body === bodyB) {
-          character.endContact(contact);
-          return;
-        }
-      }
+    let isGround = bodyA === map.body || bodyB === map.body;
+    let character = findCharacter(bodyA, bodyB);
+
+    if (character) {
+      character.endContact(contact);
+      return;
     }
-
-    /* let fixtureA = contact.getFixtureA();
-    let fixtureB = contact.getFixtureB();
-
-    for (let character of game.characters) {
-      if (character.fixture === fixtureA || character.fixture === fixtureB) {
-        character.beginContact(contact);
-      }
-    } */
   });
 
 
