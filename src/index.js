@@ -3,6 +3,7 @@ import Stats from 'stats.js';
 
 import Character from './character';
 import { GameMap, Tileset } from './map';
+import * as ctrl from './controller';
 import * as util from './util';
 
 
@@ -17,7 +18,7 @@ const Settings = {
   firingInterval: 300, // ms
   gravity: 20, // m/s^2
   jumpVelocity: 12, // m/s
-  runVelocity: 5 // m/s
+  runVelocity: 7 // m/s
 };
 
 
@@ -235,10 +236,6 @@ async function main() {
   requestAnimationFrame(render);
 
 
-  /* setInterval(() => {
-    game.update(1 / 60);
-  }, 1e3 / 60); */
-
   let time = Date.now();
 
   let update = () => {
@@ -251,37 +248,15 @@ async function main() {
   setInterval(update, 1e3 / 60);
 
 
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      player1.setJumping();
-    }
+  let a = new ctrl.ArrowsController();
+  let b = new ctrl.ZQSDController();
 
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      player1.setRunning(true);
-    }
+  b.start(player1.response);
+  a.start(player2.response);
 
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      player1.setRunning(false);
-    }
 
-    if (event.key === ' ') {
-      event.preventDefault();
-      player1.firing = true;
-    }
+  window.addEventListener('gamepadconnected', (event) => {
+    new ctrl.GamepadController(event.gamepad).start(player1.response);
   });
-
-  window.addEventListener('keyup', (event) => {
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      player1.setIdle();
-    }
-
-    if (event.key === ' ') {
-      player1.firing = false;
-    }
-  });
-
 }
 

@@ -23,8 +23,11 @@ export default class Character {
 
     this.dirLeft = false;
     this.firing = false;
+    this.grounded = false;
     this.groundContacts = 0;
+    this.jumping = false; // has key pressed
     this.lastFireTime = 0;
+    this.lastGroundTime = 0;
     this.running = false;
 
     this.health = 3;
@@ -62,19 +65,36 @@ export default class Character {
       : this.resources.jumpTileset;
   }
 
-  get grounded() {
+  /* get grounded() {
     return this.groundContacts > 0;
+  } */
+
+  get response() {
+    return {
+      left:     () => { this.setRunning(true); },
+      leftEnd:  () => { if (this.dirLeft) this.setIdle(); },
+      up:       () => { this.jumping = true; },
+      upEnd:    () => { this.jumping = false; },
+      right:    () => { this.setRunning(false); },
+      rightEnd: () => { if (!this.dirLeft) this.setIdle(); },
+      down:     () => {},
+      downEnd:  () => {},
+      fire:     () => { this.firing = true; },
+      fireEnd:  () => { this.firing = false; }
+    };
   }
 
   beginContact(contact) {
-    /* let localNormal = contact.getManifold().localNormal;
-    if (localNormal.x === 0 && localNormal.y === -1) { */
-
     let fixtureA = contact.getFixtureA();
     let fixtureB = contact.getFixtureB();
 
     if (fixtureA === this.sensorFixture || fixtureB === this.sensorFixture) {
       this.groundContacts++;
+      this.grounded = this.groundContacts > 0;
+    }
+
+    if (this.groundContacts === 1) {
+      this.lastGroundTime = Date.now();
     }
   }
 
@@ -84,6 +104,7 @@ export default class Character {
 
     if (fixtureA === this.sensorFixture || fixtureB === this.sensorFixture) {
       this.groundContacts--;
+      this.grounded = this.groundContacts > 0;
     }
 
 
@@ -140,8 +161,9 @@ export default class Character {
     util.renderFixture(ctx, this.sensorFixture, this.physScale);
   }
 
-  setJumping() {
-    if (this.grounded) {
+  jump() {
+    if (this.grounded && Date.now() - this.lastGroundTime > 30) {
+      this.grounded = false;
       this.body.applyLinearImpulse(planck.Vec2(0, -this.settings.jumpVelocity * this.body.getMass()), this.body.getWorldCenter());
     }
   }
@@ -201,6 +223,11 @@ export default class Character {
     if (this.firing && time - this.lastFireTime > this.settings.firingInterval) {
       this.lastFireTime = time;
       this.fire();
+    }
+
+
+    if (this.grounded && this.jumping) {
+      this.jump();
     }
   }
 }
