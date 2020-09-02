@@ -21,6 +21,7 @@ export default class Character {
     });
 
     this.physScale = options.physScale;
+    this.settings = options.settings;
 
 
     this.dirLeft = false;
@@ -75,6 +76,14 @@ export default class Character {
     if (fixtureA === this.sensorFixture || fixtureB === this.sensorFixture) {
       this.groundContacts--;
     }
+
+
+    let velocity = this.body.getLinearVelocity();
+
+    if (this.running && velocity.x === 0) {
+      this.running = false;
+      this.setRunning();
+    }
   }
 
   render(ctx) {
@@ -109,7 +118,7 @@ export default class Character {
 
   setJumping() {
     if (this.grounded) {
-      this.body.applyLinearImpulse(planck.Vec2(0, -12 * this.body.getMass()), this.body.getWorldCenter());
+      this.body.applyLinearImpulse(planck.Vec2(0, -this.settings.jumpVelocity * this.body.getMass()), this.body.getWorldCenter());
     }
   }
 
@@ -126,7 +135,7 @@ export default class Character {
     this.body.applyLinearImpulse(planck.Vec2(impulse, 0), this.body.getWorldCenter());
   }
 
-  setRunning(dirLeft) {
+  setRunning(dirLeft = this.dirLeft) {
     if (this.running && this.dirLeft === dirLeft) {
       return;
     }
@@ -135,7 +144,7 @@ export default class Character {
     this.running = true;
 
     let velocity = this.body.getLinearVelocity();
-    let impulse = (-velocity.x + 4 * (dirLeft ? -1 : 1)) * this.body.getMass();
+    let impulse = (-velocity.x + this.settings.runVelocity * (dirLeft ? -1 : 1)) * this.body.getMass();
 
     this.body.applyLinearImpulse(planck.Vec2(impulse, 0), this.body.getWorldCenter());
   }
@@ -151,7 +160,7 @@ export default class Character {
         y: position.y + this.size.height * 0.2
       },
       velocity: {
-        x: velocity.x + 10 * (this.dirLeft ? -1 : 1),
+        x: velocity.x + this.settings.bulletVelocity * (this.dirLeft ? -1 : 1),
         y: velocity.y
       },
 
@@ -163,16 +172,10 @@ export default class Character {
   update(dt) {
     let time = Date.now();
 
-    if (this.firing && time - this.lastFireTime > 300 /* Options.firingFrequency */) {
+    if (this.firing && time - this.lastFireTime > this.settings.firingInterval) {
       this.lastFireTime = time;
       this.fire();
     }
-
-    /* let velocity = this.body.getLinearVelocity();
-
-    if (velocity.x === 0) {
-      this.running = false;
-    } */
   }
 
 

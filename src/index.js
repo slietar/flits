@@ -10,19 +10,25 @@ let stats = new Stats();
 document.body.appendChild(stats.dom);
 
 
-const Options = {
+const Settings = {
+  physScale: 1 / 20,
 
+  bulletVelocity: 10, // m/s
+  firingInterval: 300, // ms
+  gravity: 20, // m/s^2
+  jumpVelocity: 12, // m/s
+  runVelocity: 5 // m/s
 };
 
 
 class Game {
-  constructor() {
+  constructor(options) {
     this.characters = [];
     this.bullets = new Set();
     this.map = null;
 
     this.world = new planck.World({
-      gravity: planck.Vec2(0, 20)
+      gravity: planck.Vec2(0, options.settings.gravity)
     });
   }
 
@@ -60,16 +66,16 @@ main().catch((err) => {
 
 
 async function main() {
-  let game = new Game();
+  let game = new Game({
+    settings: Settings
+  });
   self.game = game;
-
-  let physScale = 1 / 20;
 
 
   // -- Map --
 
   let map = await Map.load('./assets/tiled/map0.json', {
-    physScale,
+    physScale: Settings.physScale,
     world: game.world
   });
 
@@ -78,6 +84,8 @@ async function main() {
 
   // -- Character --
 
+  let spawnPoint = util.chooseRandomly(map.spawnPoints.filter((point) => point.key === 0));
+
   let player = await Character.load({
     bulletImageUrl: './assets/bullet.png',
     idleTilesetUrl: './assets/player/player_idle.json',
@@ -85,9 +93,11 @@ async function main() {
     runTilesetUrl: './assets/player/player_run.json',
   }, {
     game,
-    position: { x: 10, y: 6 },
-    physScale,
-    world: game.world
+    position: spawnPoint,
+    physScale: Settings.physScale,
+    world: game.world,
+
+    settings: Settings
   });
 
   game.characters.push(player);

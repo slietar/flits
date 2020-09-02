@@ -1,3 +1,8 @@
+export function chooseRandomly(arr) {
+  let index = Math.floor(Math.random() * arr.length);
+  return arr[index];
+}
+
 export function loadImage(url) {
   let image = new Image();
   image.src = url;

@@ -63,6 +63,35 @@ export class Map {
         }
       }
     }
+
+
+    let metaLayer = this.layers.find((layer) => layer.name === 'Meta');
+
+    this.spawnPoints = [];
+
+    if (metaLayer) {
+      for (let y = 0; y < this.size.height; y++) {
+        for (let x = 0; x < this.size.width; x++) {
+          let index = y * this.size.width + x;
+          let value = metaLayer.data[index];
+
+          if (value === 0) {
+            continue;
+          }
+
+          let tileset = this.getTileset(value);
+          let tile = tileset.tileset.tiles[value - tileset.firstgid];
+
+          if (tile.spawn !== void 0) {
+            this.spawnPoints.push({
+              x: (x + 0.5) * this.tileSize.width * this.physScale,
+              y: (y + 0.5) * this.tileSize.height * this.physScale,
+              key: tile.spawn
+            });
+          }
+        }
+      }
+    }
   }
 
   get pixelSize() {
@@ -159,6 +188,7 @@ export class Map {
 export class Tileset {
   constructor(options) {
     this.image = options.image;
+    this.name = options.name;
     this.tileSize = options.tileSize;
     this.size = options.size;
 
@@ -166,6 +196,7 @@ export class Tileset {
 
     for (let index = 0; index < this.tileCount; index++) {
       this.tiles[index] = {
+        ...options.tiles[index],
         collides: (options.tiles[index] && options.tiles[index].collides) || false
       };
     }
@@ -202,6 +233,7 @@ export class Tileset {
 
     return new Tileset({
       image,
+      name: tilesetData.name,
       size: {
         width: tilesetData.imagewidth / tilesetData.tilewidth,
         height: tilesetData.imageheight / tilesetData.tileheight
