@@ -43,6 +43,15 @@
                  "type":"int",
                  "value":0
                 }]
+        }, 
+        {
+         "id":3,
+         "properties":[
+                {
+                 "name":"flag",
+                 "type":"int",
+                 "value":1
+                }]
         }],
  "tilewidth":16,
  "type":"tileset",

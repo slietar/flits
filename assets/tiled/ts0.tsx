@@ -19,4 +19,9 @@
    <property name="flag" type="int" value="0"/>
   </properties>
  </tile>
+ <tile id="3">
+  <properties>
+   <property name="flag" type="int" value="1"/>
+  </properties>
+ </tile>
 </tileset>

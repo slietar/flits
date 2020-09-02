@@ -76,7 +76,8 @@ async function main() {
     bulletImage: util.loadImage('./assets/bullet.png'),
     explosionTileset: Tileset.load('./assets/explosion.json'),
     flagTilesets: await Promise.all([
-      Tileset.load('./assets/flag_green.json')
+      Tileset.load('./assets/flag_green.json'),
+      Tileset.load('./assets/flag_yellow.json')
     ]),
     idleTilesetGreen: Tileset.load('./assets/player_idle_green.json'),
     idleTilesetYellow: Tileset.load('./assets/player_idle_yellow.json'),
