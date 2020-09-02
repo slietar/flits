@@ -1,17 +1,17 @@
 import planck from 'planck-js';
 
+import { Bullet } from './bullet';
 import { Tileset } from './map';
 import * as util from './util';
 
 
 export default class Character {
   constructor(options) {
-    this.hitbox = options.hitbox || {
-      width: options.idleTileset.tileSize.width * options.physScale,
-      height: options.idleTileset.tileSize.height * options.physScale
-    };
+    this.game = options.game;
 
+    this.bulletImage = options.bulletImage;
     this.idleTileset = options.idleTileset;
+    this.jumpTileset = options.jumpTileset;
     this.runTileset = options.runTileset;
 
     this.body = options.world.createDynamicBody({
@@ -24,18 +24,57 @@ export default class Character {
 
 
     this.dirLeft = false;
-    this.grounded = true;
+    this.firing = false;
+    this.groundContacts = 0;
+    this.lastFireTime = 0;
     this.running = false;
 
-    // this.lastFireTime = 0;
+    this.size = {
+      width: options.idleTileset.tileSize.width * options.physScale,
+      height: options.idleTileset.tileSize.height * options.physScale
+    };
 
-    this.body.createFixture(planck.Box(this.hitbox.width / 2, this.hitbox.height / 2), 1 /* density */);
+    let hitbox = options.hitbox || {
+      width: this.size.width * 0.8,
+      height: this.size.height
+    };
+
+    this.fixture = this.body.createFixture(planck.Box(hitbox.width / 2, hitbox.height / 2), 1 /* density */);
+    this.sensorFixture = this.body.createFixture(planck.Box(hitbox.width / 2 * 0.8, 0.1, planck.Vec2(0, 0.5)));
+    this.sensorFixture.setSensor(true);
   }
 
   get currentTileset() {
-    return this.running
-      ? this.runTileset
-      : this.idleTileset;
+    return this.grounded
+      ? this.running
+        ? this.runTileset
+        : this.idleTileset
+      : this.jumpTileset;
+  }
+
+  get grounded() {
+    return this.groundContacts > 0;
+  }
+
+  beginContact(contact) {
+    /* let localNormal = contact.getManifold().localNormal;
+    if (localNormal.x === 0 && localNormal.y === -1) { */
+
+    let fixtureA = contact.getFixtureA();
+    let fixtureB = contact.getFixtureB();
+
+    if (fixtureA === this.sensorFixture || fixtureB === this.sensorFixture) {
+      this.groundContacts++;
+    }
+  }
+
+  endContact(contact) {
+    let fixtureA = contact.getFixtureA();
+    let fixtureB = contact.getFixtureB();
+
+    if (fixtureA === this.sensorFixture || fixtureB === this.sensorFixture) {
+      this.groundContacts--;
+    }
   }
 
   render(ctx) {
@@ -43,32 +82,33 @@ export default class Character {
     let { image, x: imageX, y: imageY } = this.currentTileset.getTile(value);
     let imageSize = this.currentTileset.tileSize;
 
-    if (this.dirLeft) {
-
-    }
-
     let position = this.body.getPosition();
+    let targetX = (position.x - this.size.width / 2) / this.physScale;
+    let targetY = (position.y - this.size.height / 2) / this.physScale;
+
+    ctx.save();
+
+    if (this.dirLeft) {
+      ctx.translate(2 * targetX + imageSize.width, 0);
+      ctx.scale(-1, 1);
+    }
 
     ctx.drawImage(image,
       imageX, imageY,
       imageSize.width, imageSize.height,
-      (position.x - this.hitbox.width / 2) / this.physScale,
-      (position.y - this.hitbox.height / 2) / this.physScale,
+      targetX, targetY,
       imageSize.width, imageSize.height
     );
 
+    ctx.restore();
 
-    util.renderFixture(ctx, this.body.getFixtureList(), this.physScale);
+
+    util.renderFixture(ctx, this.fixture, this.physScale);
+    util.renderFixture(ctx, this.sensorFixture, this.physScale);
   }
 
   setJumping() {
     if (this.grounded) {
-      this.grounded = false;
-
-      setTimeout(() => {
-        this.grounded = true;
-      }, 300);
-
       this.body.applyLinearImpulse(planck.Vec2(0, -12 * this.body.getMass()), this.body.getWorldCenter());
     }
   }
@@ -101,51 +141,54 @@ export default class Character {
   }
 
   fire() {
-    this.game.bullets.push(new Bullet({
-      image: this.options.bulletImage,
+    let position = this.body.getPosition();
+    let velocity = this.body.getLinearVelocity();
+
+    this.game.bullets.add(new Bullet({
+      image: this.bulletImage,
       position: {
-        x: this.position.x + this.size.width * (this.dirLeft ? 0 : 1),
-        y: this.position.y + this.size.height * 0.7
+        x: position.x + this.size.width / 2 * (this.dirLeft ? -1 : 1),
+        y: position.y + this.size.height * 0.2
       },
       velocity: {
-        x: this.velocity.x + Options.bulletVelocity * (this.dirLeft ? -1 : 1),
-        y: this.velocity.y,
+        x: velocity.x + 10 * (this.dirLeft ? -1 : 1),
+        y: velocity.y
+      },
 
-        /* x: 0,
-        y: Options.bulletVelocity * (this.dirLeft ? -1 : 1) */
-      }
+      physScale: this.physScale,
+      world: this.game.world
     }, this.game));
   }
 
   update(dt) {
-    if (this.jumping) {
-      this.jumping = false;
+    let time = Date.now();
 
-      // this.body.applyLinearImpulse(planck.Vec2(0, -10000 * this.body.getMass()), this.body.getWorldCenter());
-      // this.body.applyLinearImpulse(planck.Vec2(0, -10000 * this.body.getMass()), this.body.getWorldCenter());
-
-      // let velocity = this.body.getLinearVelocity();
-      // this.body.setLinearVelocity(planck.Vec2(velocity.x, velocity.y - 10000));
-    }
-
-    /* let time = Date.now();
-
-    if (this.firing && time - this.lastFireTime > 1 / Options.firingFrequency) {
+    if (this.firing && time - this.lastFireTime > 300 /* Options.firingFrequency */) {
       this.lastFireTime = time;
       this.fire();
+    }
+
+    /* let velocity = this.body.getLinearVelocity();
+
+    if (velocity.x === 0) {
+      this.running = false;
     } */
   }
 
 
   static async load(options, extraOptions) {
-    let [idleTileset, runTileset] = await Promise.all([
+    let [bulletImage, idleTileset, jumpTileset, runTileset] = await Promise.all([
+      util.loadImage(options.bulletImageUrl),
       Tileset.load(options.idleTilesetUrl),
+      Tileset.load(options.jumpTilesetUrl),
       Tileset.load(options.runTilesetUrl)
     ]);
 
     return new Character({
       ...extraOptions,
+      bulletImage,
       idleTileset,
+      jumpTileset,
       runTileset
     });
   }

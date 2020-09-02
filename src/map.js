@@ -13,28 +13,52 @@ export class Map {
     this.body = options.world.createBody();
     this.physScale = options.physScale;
 
+
+    this.fixtures = new Set();
+
     for (let layer of this.layers) {
       for (let y = 0; y < this.size.height; y++) {
-        for (let x = 0; x < this.size.width; x++) {
-          let index = y * this.size.width + x;
-          let value = layer.data[index];
+        let startX = -1;
 
-          if (value === 0) {
-            continue;
+        for (let x = 0; x <= this.size.width; x++) {
+          let index = y * this.size.width + x;
+
+          let collides;
+
+          if (x === this.size.width) {
+            collides = false;
+          } else {
+            let value = layer.data[index];
+
+            if (value === 0) {
+              collides = false;
+            } else {
+              let tileset = this.getTileset(value);
+              let tile = tileset.tileset.tiles[value - tileset.firstgid];
+
+              collides = tile.collides;
+            }
           }
 
-          let tileset = this.getTileset(value);
-          let tile = tileset.tileset.tiles[value - tileset.firstgid];
+          if (collides) {
+            if (startX < 0) {
+              startX = x;
+            }
+          } else {
+            if (startX >= 0) {
+              let fixture = this.body.createFixture(planck.Box(
+                this.tileSize.width * (x - startX) / 2 * this.physScale,
+                this.tileSize.height / 2 * this.physScale,
+                planck.Vec2(
+                  (startX + (x - startX) / 2) * this.tileSize.width * this.physScale,
+                  (y + 0.5) * this.tileSize.height * this.physScale
+                ),
+              ), { friction: 0 });
 
-          if (tile.collides) {
-            this.body.createFixture(planck.Box(
-              this.tileSize.width / 2 * this.physScale,
-              this.tileSize.height / 2 * this.physScale,
-              planck.Vec2(
-                (x + 0.5) * this.tileSize.width * this.physScale,
-                (y + 0.5) * this.tileSize.height * this.physScale
-              ),
-            ), { friction: 0 });
+              this.fixtures.add(fixture);
+            }
+
+            startX = -1;
           }
         }
       }

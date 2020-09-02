@@ -18,6 +18,7 @@ const Options = {
 class Game {
   constructor() {
     this.characters = [];
+    this.bullets = new Set();
     this.map = null;
 
     this.world = new planck.World({
@@ -33,6 +34,10 @@ class Game {
     for (let character of this.characters) {
       character.render(ctx);
     }
+
+    for (let bullet of this.bullets) {
+      bullet.render(ctx);
+    }
   }
 
   update(dt) {
@@ -40,6 +45,10 @@ class Game {
 
     for (let character of this.characters) {
       character.update(dt);
+    }
+
+    for (let bullet of this.bullets) {
+      bullet.update(dt);
     }
   }
 }
@@ -70,15 +79,63 @@ async function main() {
   // -- Character --
 
   let player = await Character.load({
+    bulletImageUrl: './assets/bullet.png',
     idleTilesetUrl: './assets/player/player_idle.json',
+    jumpTilesetUrl: './assets/player/player_jump.json',
     runTilesetUrl: './assets/player/player_run.json',
   }, {
+    game,
     position: { x: 10, y: 6 },
     physScale,
     world: game.world
   });
 
   game.characters.push(player);
+
+  game.world.on('begin-contact', (contact) => {
+    let bodyA = contact.getFixtureA().getBody();
+    let bodyB = contact.getFixtureB().getBody();
+
+    if (bodyA === map.body || bodyB === map.body) {
+      for (let bullet of game.bullets) {
+        if (bullet.body === bodyA || bullet.body === bodyB) {
+          bullet.destroy();
+          game.bullets.delete(bullet);
+          return;
+        }
+      }
+
+      for (let character of game.characters) {
+        if (character.body === bodyA || character.body === bodyB) {
+          character.beginContact(contact);
+          return;
+        }
+      }
+    }
+  });
+
+  game.world.on('end-contact', (contact) => {
+    let bodyA = contact.getFixtureA().getBody();
+    let bodyB = contact.getFixtureB().getBody();
+
+    if (bodyA === map.body || bodyB === map.body) {
+      for (let character of game.characters) {
+        if (character.body === bodyA || character.body === bodyB) {
+          character.endContact(contact);
+          return;
+        }
+      }
+    }
+
+    /* let fixtureA = contact.getFixtureA();
+    let fixtureB = contact.getFixtureB();
+
+    for (let character of game.characters) {
+      if (character.fixture === fixtureA || character.fixture === fixtureB) {
+        character.beginContact(contact);
+      }
+    } */
+  });
 
 
   // ----
