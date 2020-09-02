@@ -3,7 +3,7 @@
  <editorsettings>
   <export target="ts1.json" format="json"/>
  </editorsettings>
- <image source="ts1.jpeg" width="128" height="112"/>
+ <image source="ts1.png" width="128" height="112"/>
  <tile id="0">
   <properties>
    <property name="collides" type="bool" value="true"/>

@@ -48,6 +48,10 @@
         {
          "firstgid":57,
          "source":"ts0.tsx"
+        }, 
+        {
+         "firstgid":157,
+         "source":"ts2.tsx"
         }],
  "tilewidth":16,
  "type":"map",
