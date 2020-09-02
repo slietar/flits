@@ -1,0 +1,31 @@
+image: node:latest
+
+before_script:
+  - npm install
+
+build:
+  stage: build
+  script:
+    - mkdir -p public
+    - npm run build
+    - mv build public
+    - mv assets public
+    - mv index.html public
+  artifacts:
+    paths:
+      - public
+
+pages:
+  stage: deploy
+  script:
+    - ":"
+  artifacts:
+    paths:
+      - public
+  only:
+    - master
+
+cache:
+  paths:
+    - node_modules
+

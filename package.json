@@ -3,14 +3,9 @@
   "version": "1.0.0",
   "description": "",
   "main": "main.js",
-  "directories": {
-    "lib": "lib"
-  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "webpack"
   },
-  "author": "",
-  "license": "ISC",
   "devDependencies": {
     "planck-js": "^0.3.22",
     "stats.js": "^0.17.0",

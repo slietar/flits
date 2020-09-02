@@ -9,7 +9,7 @@ module.exports = {
     main: './src/index.js',
   },
   output: {
-    path: __dirname + '/public',
+    path: __dirname + '/build',
     filename: '[name].bundle.js'
   }
 };
