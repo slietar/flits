@@ -72,6 +72,24 @@ main().catch((err) => {
 
 
 async function main() {
+  let resources = await util.loadResources({
+    bulletImage: util.loadImage('./assets/bullet.png'),
+    explosionTileset: Tileset.load('./assets/explosion.json'),
+    flagTilesets: await Promise.all([
+      Tileset.load('./assets/flag_green.json')
+    ]),
+    idleTilesetGreen: Tileset.load('./assets/player_idle_green.json'),
+    idleTilesetYellow: Tileset.load('./assets/player_idle_yellow.json'),
+    impactTileset: Tileset.load('./assets/impact.json'),
+    jumpTilesetGreen: Tileset.load('./assets/player_jump_green.json'),
+    jumpTilesetYellow: Tileset.load('./assets/player_jump_yellow.json'),
+    runTilesetGreen: Tileset.load('./assets/player_run_green.json'),
+    runTilesetYellow: Tileset.load('./assets/player_run_yellow.json')
+  });
+
+
+  // -- Game --
+
   let game = new Game({
     settings: Settings
   });
@@ -82,6 +100,7 @@ async function main() {
 
   let map = await GameMap.load('./assets/tiled/map0.json', {
     physScale: Settings.physScale,
+    resources,
     world: game.world
   });
 
@@ -90,27 +109,23 @@ async function main() {
 
   // -- Character --
 
-  let resources = await util.loadResources({
-    bulletImage: util.loadImage('./assets/bullet.png'),
-    explosionTileset: Tileset.load('./assets/explosion.json'),
-    idleTileset: Tileset.load('./assets/player/player_idle.json'),
-    impactTileset: Tileset.load('./assets/impact.json'),
-    jumpTileset: Tileset.load('./assets/player/player_jump.json'),
-    runTileset: Tileset.load('./assets/player/player_run.json')
-  });
-
   let spawnPoint1 = util.chooseRandomly(map.spawnPoints.filter((point) => point.key === 0));
   let spawnPoint2 = util.chooseRandomly(map.spawnPoints.filter((point) => point.key === 1));
 
 
   let player1 = new Character({
     game,
+    key: 0,
     position: spawnPoint1,
     physScale: Settings.physScale,
     resources,
-    world: game.world,
-
-    settings: Settings
+    settings: Settings,
+    tilesets: {
+      idle: resources.idleTilesetGreen,
+      jump: resources.jumpTilesetGreen,
+      run: resources.runTilesetGreen
+    },
+    world: game.world
   });
 
   game.characters.push(player1);
@@ -118,12 +133,17 @@ async function main() {
 
   let player2 = new Character({
     game,
+    key: 1,
     position: spawnPoint2,
     physScale: Settings.physScale,
     resources,
-    world: game.world,
-
-    settings: Settings
+    settings: Settings,
+    tilesets: {
+      idle: resources.idleTilesetYellow,
+      jump: resources.jumpTilesetYellow,
+      run: resources.runTilesetYellow
+    },
+    world: game.world
   });
 
   game.characters.push(player2);
@@ -141,6 +161,14 @@ async function main() {
     for (let character of game.characters) {
       if (character.body === bodyA || character.body === bodyB) {
         return character;
+      }
+    }
+  };
+
+  let findFlag = (bodyA, bodyB) => {
+    for (let flag of game.map.flags) {
+      if (flag.body === bodyA || flag.body === bodyB) {
+        return flag;
       }
     }
   };
@@ -185,6 +213,17 @@ async function main() {
 
       return;
     }
+
+    let flag = findFlag(bodyA, bodyB);
+
+    if (flag && character) {
+      if (flag.key !== character.key) {
+        flag.setCarrier(character);
+        character.takeFlag(flag);
+
+        return;
+      }
+    }
   });
 
   game.world.on('end-contact', (contact) => {
@@ -194,7 +233,7 @@ async function main() {
     let isGround = bodyA === map.body || bodyB === map.body;
     let character = findCharacter(bodyA, bodyB);
 
-    if (character) {
+    if (isGround && character) {
       character.endContact(contact);
       return;
     }
@@ -258,5 +297,7 @@ async function main() {
   window.addEventListener('gamepadconnected', (event) => {
     new ctrl.GamepadController(event.gamepad).start(player1.response);
   });
+
+  // map.flags[0].carrier = player1;
 }
 

@@ -153,7 +153,7 @@ export class ArrowsController extends KeyboardController {
       up: 'ArrowUp',
       right: 'ArrowRight',
       down: 'ArrowDown',
-      fire: ' '
+      fire: 'Shift'
     });
   }
 }

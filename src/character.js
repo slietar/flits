@@ -9,16 +9,17 @@ import * as util from './util';
 export default class Character {
   constructor(options) {
     this.game = options.game;
+    this.key = options.key;
+    this.physScale = options.physScale;
     this.resources = options.resources;
+    this.settings = options.settings;
+    this.tilesets = options.tilesets;
 
     this.body = options.world.createDynamicBody({
       allowSleep: false,
       fixedRotation: true,
       position: planck.Vec2(options.position.x, options.position.y)
     });
-
-    this.physScale = options.physScale;
-    this.settings = options.settings;
 
 
     this.dirLeft = false;
@@ -30,11 +31,12 @@ export default class Character {
     this.lastGroundTime = 0;
     this.running = false;
 
+    this.carriedFlag = null;
     this.health = 3;
 
     this.size = {
-      width: this.resources.idleTileset.tileSize.width * options.physScale,
-      height: this.resources.idleTileset.tileSize.height * options.physScale
+      width: this.tilesets.idle.tileSize.width * options.physScale,
+      height: this.tilesets.idle.tileSize.height * options.physScale
     };
 
     let hitbox = options.hitbox || {
@@ -44,14 +46,14 @@ export default class Character {
 
     this.fixture = this.body.createFixture({
       density: 1,
-      filterCategoryBits: 0b10,
-      filterMaskBits: 0b101,
+      filterCategoryBits: 0b0010,
+      filterMaskBits: 0b1101,
       shape: planck.Box(hitbox.width / 2, hitbox.height / 2)
     });
 
     this.sensorFixture = this.body.createFixture({
-      filterCategoryBits: 0b10,
-      filterMaskBits: 0b1,
+      filterCategoryBits: 0b0010,
+      filterMaskBits: 0b0001,
       isSensor: true,
       shape: planck.Box(hitbox.width / 2 * 0.8, 0.1, planck.Vec2(0, 0.5))
     });
@@ -60,9 +62,9 @@ export default class Character {
   get currentTileset() {
     return this.grounded
       ? this.running
-        ? this.resources.runTileset
-        : this.resources.idleTileset
-      : this.resources.jumpTileset;
+        ? this.tilesets.run
+        : this.tilesets.idle
+      : this.tilesets.jump;
   }
 
   /* get grounded() {
@@ -128,8 +130,24 @@ export default class Character {
           tileset: this.resources.explosionTileset
         })
       );
+
+      this.health = 3;
+
+      if (this.carriedFlag) {
+        this.carriedFlag.drop(this.body.getPosition());
+        this.carriedFlag = null;
+      }
+
+      setTimeout(() => {
+        this.body.setPosition(planck.Vec2(5, 5));
+      });
     }
   }
+
+  takeFlag(flag) {
+    this.carriedFlag = flag;
+  }
+
 
   render(ctx) {
     let value = Math.round(Date.now() / 100) % this.currentTileset.tileCount;

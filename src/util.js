@@ -17,21 +17,6 @@ export function loadImage(url) {
 
 
 export async function loadResources(obj) {
-  /* let result = {};
-  let promises = [];
-
-  for (let [name, promise] of Object.entries(obj)) {
-    promises.push(
-      promise.then((resource) => {
-        resources[name] = resource;
-      })
-    );
-  }
-
-  await Promise.all(promises);
-  return result; */
-
-
   let resources = {};
 
   await Promise.all(
@@ -45,7 +30,7 @@ export async function loadResources(obj) {
 
 
 export function renderFixture(ctx, fixture, physScale, color = 'rgba(0, 0, 0, 0.2)') {
-  return;
+  // return;
 
   let type = fixture.getType();
   let shape = fixture.getShape();

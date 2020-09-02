@@ -14,4 +14,9 @@
    <property name="spawn" type="int" value="1"/>
   </properties>
  </tile>
+ <tile id="2">
+  <properties>
+   <property name="flag" type="int" value="0"/>
+  </properties>
+ </tile>
 </tileset>

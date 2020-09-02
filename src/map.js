@@ -1,5 +1,6 @@
 import planck from 'planck-js';
 
+import { Flag } from './flag';
 import * as util from './util';
 
 
@@ -10,10 +11,11 @@ export class GameMap {
     this.tileSize = options.tileSize;
     this.tilesets = options.tilesets;
 
-    this.body = options.world.createBody();
     this.physScale = options.physScale;
+    this.world = options.world;
 
 
+    this.body = options.world.createBody();
     this.fixtures = new Set();
 
     for (let layer of this.layers) {
@@ -72,6 +74,7 @@ export class GameMap {
 
     let metaLayer = this.layers.find((layer) => layer.name === 'Meta');
 
+    this.flags = [];
     this.spawnPoints = [];
 
     if (metaLayer) {
@@ -86,6 +89,19 @@ export class GameMap {
 
           let tileset = this.getTileset(value);
           let tile = tileset.tileset.tiles[value - tileset.firstgid];
+
+          if (tile.flag !== void 0) {
+            this.flags.push(new Flag({
+              key: tile.flag,
+              position: {
+                x: (x + 0.5) * this.tileSize.width * this.physScale,
+                y: (y + 0.5) * this.tileSize.height * this.physScale
+              },
+              physScale: this.physScale,
+              tileset: options.resources.flagTilesets[tile.flag],
+              world: this.world
+            }));
+          }
 
           if (tile.spawn !== void 0) {
             this.spawnPoints.push({
@@ -119,6 +135,10 @@ export class GameMap {
 
   render(ctx) {
     for (let layer of this.layers) {
+      if (layer.name === 'Meta') {
+        continue;
+      }
+
       for (let y = 0; y < this.size.height; y++) {
         for (let x = 0; x < this.size.width; x++) {
           let index = y * this.size.width + x;
@@ -143,6 +163,10 @@ export class GameMap {
           );
         }
       }
+    }
+
+    for (let flag of this.flags) {
+      flag.render(ctx);
     }
 
     for (let fixture = this.body.getFixtureList(); fixture; fixture = fixture.getNext()) {
@@ -217,15 +241,19 @@ export class Tileset {
     };
   }
 
-  renderAnimation(options /* position: center in pixel coords */) {
+  renderAnimation(options /* loop, position: center in pixel coords */) { /* -> isDone */
     let animation = this.animations[0];
     let initialTime = Date.now();
 
-    return (ctx) => {
+    return (ctx, position = options.position) => {
       let time = Date.now() - initialTime;
       let tileIndex = -1;
 
-      for (let [frameTime, frameTileIndex] of animation) {
+      if (options.loop) {
+        time %= animation.duration;
+      }
+
+      for (let [frameTime, frameTileIndex] of animation.frames) {
         if (frameTime >= time) {
           tileIndex = frameTileIndex;
           break;
@@ -243,14 +271,28 @@ export class Tileset {
         x, y,
         this.tileSize.width,
         this.tileSize.height,
-        options.position.x - this.tileSize.width / 2,
-        options.position.y - this.tileSize.height / 2,
+        position.x - this.tileSize.width / 2,
+        position.y - this.tileSize.height / 2,
         this.tileSize.width,
         this.tileSize.height
       );
 
       return false;
     };
+  }
+
+  renderTile(ctx, index, position /* center */, factor = 1) {
+    ctx.drawImage(
+      this.image,
+      (index % this.size.width) * this.tileSize.width,
+      Math.floor(index / this.size.width) * this.tileSize.height,
+      this.tileSize.width,
+      this.tileSize.height,
+      position.x - this.tileSize.width * factor / 2,
+      position.y - this.tileSize.height * factor / 2,
+      this.tileSize.width * factor,
+      this.tileSize.height * factor
+    );
   }
 
 
@@ -272,15 +314,18 @@ export class Tileset {
       tiles[tileData.id] = tile;
 
       if (tileData.animation) {
-        let animation = new Map();
-        let cumulatedTime = 0;
+        let frames = new Map();
+        let cumulatedDuration = 0;
 
         for (let frameData of tileData.animation) {
-          animation.set(cumulatedTime, frameData.tileid);
-          cumulatedTime += frameData.duration;
+          cumulatedDuration += frameData.duration;
+          frames.set(cumulatedDuration, frameData.tileid);
         }
 
-        animations.push(animation);
+        animations.push({
+          duration: cumulatedDuration,
+          frames
+        });
       }
     }
 
