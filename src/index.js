@@ -109,17 +109,13 @@ async function main() {
 
   // -- Character --
 
-  let spawnPoint1 = util.chooseRandomly(map.spawnPoints.filter((point) => point.key === 0));
-  let spawnPoint2 = util.chooseRandomly(map.spawnPoints.filter((point) => point.key === 1));
-
-
   let player1 = new Character({
     game,
     key: 0,
-    position: spawnPoint1,
     physScale: Settings.physScale,
     resources,
     settings: Settings,
+    spawnPoints: map.spawnPoints.filter((point) => point.key === 0),
     tilesets: {
       idle: resources.idleTilesetGreen,
       jump: resources.jumpTilesetGreen,
@@ -134,10 +130,10 @@ async function main() {
   let player2 = new Character({
     game,
     key: 1,
-    position: spawnPoint2,
     physScale: Settings.physScale,
     resources,
     settings: Settings,
+    spawnPoints: map.spawnPoints.filter((point) => point.key === 1),
     tilesets: {
       idle: resources.idleTilesetYellow,
       jump: resources.jumpTilesetYellow,

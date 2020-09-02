@@ -13,12 +13,13 @@ export default class Character {
     this.physScale = options.physScale;
     this.resources = options.resources;
     this.settings = options.settings;
+    this.spawnPoints = options.spawnPoints;
     this.tilesets = options.tilesets;
 
     this.body = options.world.createDynamicBody({
       allowSleep: false,
       fixedRotation: true,
-      position: planck.Vec2(options.position.x, options.position.y)
+      position: util.chooseRandomly(this.spawnPoints)
     });
 
 
@@ -139,9 +140,13 @@ export default class Character {
       }
 
       setTimeout(() => {
-        this.body.setPosition(planck.Vec2(5, 5));
+        this.respawn();
       });
     }
+  }
+
+  respawn() {
+    this.body.setPosition(util.chooseRandomly(this.spawnPoints));
   }
 
   takeFlag(flag) {
