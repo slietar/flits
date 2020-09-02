@@ -91,6 +91,7 @@ async function main() {
 
   let resources = await util.loadResources({
     bulletImage: util.loadImage('./assets/bullet.png'),
+    explosionTileset: Tileset.load('./assets/explosion.json'),
     idleTileset: Tileset.load('./assets/player/player_idle.json'),
     impactTileset: Tileset.load('./assets/impact.json'),
     jumpTileset: Tileset.load('./assets/player/player_jump.json'),
@@ -177,7 +178,11 @@ async function main() {
     let character = findCharacter(bodyA, bodyB);
 
     if (bullet && character) {
-      // ...
+      bullet.hitCharacter();
+      character.hit();
+      game.bullets.delete(bullet);
+
+      return;
     }
   });
 

@@ -2,6 +2,7 @@ import planck from 'planck-js';
 
 import { Bullet } from './bullet';
 import { Tileset } from './map';
+import { ParticleAnimation } from './particle';
 import * as util from './util';
 
 
@@ -25,6 +26,8 @@ export default class Character {
     this.groundContacts = 0;
     this.lastFireTime = 0;
     this.running = false;
+
+    this.health = 3;
 
     this.size = {
       width: this.resources.idleTileset.tileSize.width * options.physScale,
@@ -89,6 +92,21 @@ export default class Character {
     if (this.running && velocity.x === 0) {
       this.running = false;
       this.setRunning();
+    }
+  }
+
+  hit() {
+    this.health--;
+
+    if (this.health === 0) {
+      this.game.particles.add(
+        new ParticleAnimation({
+          game: this.game,
+          position: this.body.getPosition(),
+          physScale: this.physScale,
+          tileset: this.resources.explosionTileset
+        })
+      );
     }
   }
 

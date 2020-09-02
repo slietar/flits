@@ -27,9 +27,18 @@ export class Bullet {
       height: this.image.height * options.physScale * 0.1
     };
 
+    // hits walls
     this.body.createFixture({
       filterCategoryBits: 0b100,
-      filterMaskBits: 0b11,
+      filterMaskBits: 0b1,
+      shape: planck.Box(hitbox.width / 2, hitbox.height / 2)
+    });
+
+    // hits characters
+    this.body.createFixture({
+      filterCategoryBits: 0b100,
+      filterMaskBits: 0b10,
+      isSensor: true,
       shape: planck.Box(hitbox.width / 2, hitbox.height / 2)
     });
   }
@@ -47,6 +56,12 @@ export class Bullet {
         tileset: this.resources.impactTileset
       })
     );
+  }
+
+  hitCharacter(position) {
+    setTimeout(() => {
+      this.world.destroyBody(this.body);
+    });
   }
 
   render(ctx) {
