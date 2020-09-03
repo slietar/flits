@@ -139,7 +139,7 @@ async function main() {
 
   // -- Map --
 
-  let map = await GameMap.load('./assets/tiled/map0.json', {
+  let map = await GameMap.load('./assets/tiled/map1.json', {
     physScale: Settings.physScale,
     resources,
     world: game.world
