@@ -60,6 +60,8 @@ export class Bullet {
         tileset: this.resources.impactTileset
       })
     );
+
+    this.resources.wallHitAudio.cloneNode().play();
   }
 
   hitCharacter(position) {

@@ -31,6 +31,7 @@ class Game {
 
     this.scoreTag = document.querySelector('.score');
     this.scores = [0, 0];
+    this.resources = options.resources;
 
     this.world = new planck.World({
       gravity: planck.Vec2(0, options.settings.gravity)
@@ -56,6 +57,7 @@ class Game {
     this.reset();
 
     this.scoreTag.innerText = `${this.scores[0]} - ${this.scores[1]}`;
+    this.resources.pointAudio.cloneNode().play();
   }
 
 
@@ -107,16 +109,23 @@ async function main() {
     idleTilesetGreen: Tileset.load('./assets/player_idle_green.json'),
     idleTilesetYellow: Tileset.load('./assets/player_idle_yellow.json'),
     impactTileset: Tileset.load('./assets/impact.json'),
+    jumpAudio: util.loadAudio('./assets/sfx/jump.mp3'),
     jumpTilesetGreen: Tileset.load('./assets/player_jump_green.json'),
     jumpTilesetYellow: Tileset.load('./assets/player_jump_yellow.json'),
+    laserAudio: util.loadAudio('./assets/sfx/laser.mp3'),
+    pickupFlagAudio: util.loadAudio('./assets/sfx/pickup_flag.mp3'),
+    pointAudio: util.loadAudio('./assets/sfx/point.mp3'),
+    playerDeathAudio: util.loadAudio('./assets/sfx/player_death.mp3'),
     runTilesetGreen: Tileset.load('./assets/player_run_green.json'),
-    runTilesetYellow: Tileset.load('./assets/player_run_yellow.json')
+    runTilesetYellow: Tileset.load('./assets/player_run_yellow.json'),
+    wallHitAudio: util.loadAudio('./assets/sfx/wall_hit.mp3')
   });
 
 
   // -- Game --
 
   let game = new Game({
+    resources,
     settings: Settings
   });
   self.game = game;

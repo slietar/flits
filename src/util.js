@@ -4,6 +4,17 @@ export function chooseRandomly(arr) {
 }
 
 
+export function loadAudio(url) {
+  let audio = new Audio(url);
+
+  return new Promise((resolve) => {
+    audio.addEventListener('canplaythrough', () => {
+      resolve(audio);
+    });
+  });
+}
+
+
 export function loadImage(url) {
   let image = new Image();
   image.src = url;

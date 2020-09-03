@@ -137,6 +137,8 @@ export default class Character {
         this.carriedFlag = null;
       }
 
+      this.resources.playerDeathAudio.cloneNode().play();
+
       setTimeout(() => {
         this.respawn();
       });
@@ -155,6 +157,7 @@ export default class Character {
 
   takeFlag(flag) {
     this.carriedFlag = flag;
+    this.resources.pickupFlagAudio.cloneNode().play();
   }
 
 
@@ -192,6 +195,8 @@ export default class Character {
     if (this.grounded && Date.now() - this.lastGroundTime > 30) {
       this.grounded = false;
       this.body.applyLinearImpulse(planck.Vec2(0, -this.settings.jumpVelocity * this.body.getMass()), this.body.getWorldCenter());
+
+      this.resources.jumpAudio.cloneNode().play();
     }
   }
 
@@ -242,6 +247,8 @@ export default class Character {
       resources: this.resources,
       world: this.game.world
     }, this.game));
+
+    this.resources.laserAudio.cloneNode().play();
   }
 
   update(dt) {
