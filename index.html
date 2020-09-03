@@ -16,14 +16,17 @@ body {
   height: 100%;
   margin: 0;
 
-  background-image: url(assets/background.png);
-  background-size: calc(600px * 2) calc(339px * 2);
-  image-rendering: optimizeSpeed;
+  background-color: #000;
+  /* image-rendering: optimizespeed; */
 
   font-size: 0;
 }
 
 canvas {
+  background-image: url(assets/background.png);
+  background-position: center;
+  background-size: cover;
+
   margin: auto;
 }
 
@@ -89,6 +92,7 @@ canvas {
 
   width: 100%;
 
+  color: #fff;
   font-family: monospace;
   font-size: 30px;
   text-align: center;
