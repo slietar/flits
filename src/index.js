@@ -17,7 +17,7 @@ const Settings = {
 
   bulletVelocity: 10, // m/s
   firingInterval: 200, // ms
-  gravity: 20, // m/s^2
+  gravity: 24, // m/s^2
   jumpVelocity: 12, // m/s
   runVelocity: 7 // m/s
 };
@@ -316,22 +316,24 @@ async function main() {
     ? window.innerHeight / mapPixelSize.height
     : window.innerWidth / mapPixelSize.width;
 
-  scale = Math.floor(scale);
+  let perfScale = Math.floor(scale);
+  let remScale = scale / perfScale;
 
-  canvas1.width = mapPixelSize.width * scale;
-  canvas1.height = mapPixelSize.height * scale;
-  ctx.scale(scale, scale);
+  canvas1.width = mapPixelSize.width * perfScale;
+  canvas1.height = mapPixelSize.height * perfScale;
+  ctx.scale(perfScale, perfScale);
 
   ctx.imageSmoothingEnabled = false;
 
 
   let canvas2 = document.createElement('canvas');
+  canvas2.style.setProperty('transform', `scale(${remScale})`);
   document.body.appendChild(canvas2);
 
   let post = new PostProcessing({
     source: canvas1,
     destination: canvas2,
-    scale,
+    scale: perfScale,
     game
   });
 

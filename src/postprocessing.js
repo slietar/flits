@@ -34,14 +34,13 @@ export class PostProcessing {
         vec4 pixel = source(thread) * step(0.0, uv.x) * step(0.0, uv.y) * (1.0 - step(1.0, uv.x)) * (1.0 - step(1.0, uv.y));
 
         // noise
-        pixel += vec4(1, 1, 1, 0) * (random(thread / resolution) * 2.0 - 1.0) * 0.02;
+        pixel += vec4(1, 1, 1, 0) * (random(thread / resolution) * 2.0 - 1.0) * 0.01;
 
         // flags
         for (int i = 0; i < 2; i++) {
           vec2 pos = flags(float(i)) * scale;
-          float dist = distance(pos, thread);
+          float dist = distance(pos, thread) / scale;
 
-          // pixel += vec4(1, 1, 1, 1) * min(5.0 / dist, 0.3);
           pixel += vec4(1, 1, 1, 1) / max(0.05 + 0.1 * dist + 0.01 * pow(dist, 2.0), 4.0);
         }
 
