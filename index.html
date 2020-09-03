@@ -27,6 +27,62 @@ canvas {
   margin: auto;
 }
 
+
+.healthbars {
+  display: flex;
+  justify-content: space-between;
+
+  position: absolute;
+  width: 100vw;
+  padding: 20px;
+}
+
+.healthbar {
+  position: relative;
+  transform: scale(3);
+}
+
+.healthbar:nth-of-type(1) { transform-origin: top left; }
+.healthbar:nth-of-type(2) { transform-origin: top right; }
+
+.healthbar:nth-of-type(1) .healthbar-bg { background-color: #00ff4f; }
+.healthbar:nth-of-type(2) .healthbar-bg { background-color: #ffd200; }
+
+.healthbar-bg {
+  width: 9px;
+  height: 10px;
+
+  z-index: -1;
+  position: absolute;
+  top: 6px;
+
+  transition: height 300ms, top 300ms;
+}
+
+.healthbar-bg:nth-of-type(1) { left: 3px; }
+.healthbar-bg:nth-of-type(2) { left: 20px; }
+.healthbar-bg:nth-of-type(3) { left: 37px; }
+
+.healthbar[data-level="0"] .healthbar-bg:nth-of-type(3),
+.healthbar[data-level="1"] .healthbar-bg:nth-of-type(3),
+.healthbar[data-level="2"] .healthbar-bg:nth-of-type(3),
+.healthbar[data-level="0"] .healthbar-bg:nth-of-type(2),
+.healthbar[data-level="1"] .healthbar-bg:nth-of-type(2),
+.healthbar[data-level="0"] .healthbar-bg:nth-of-type(1) {
+  height: 0;
+  top: 16px;
+}
+
+.healthbar-img {
+  width: 49px;
+  height: 19px;
+
+  background-image: url(assets/ui/health.png);
+  background-size: contain;
+  image-rendering: optimizespeed;
+}
+
+
 .score {
   position: absolute;
   bottom: 20px;
@@ -40,8 +96,24 @@ canvas {
 </style>
   </head>
   <body>
-    <script src="build/main.bundle.js"></script>
+    <div class="healthbars">
+      <div class="healthbar">
+        <div class="healthbar-bg"></div>
+        <div class="healthbar-bg"></div>
+        <div class="healthbar-bg"></div>
+        <div class="healthbar-img"></div>
+      </div>
+      <div class="healthbar">
+        <div class="healthbar-bg"></div>
+        <div class="healthbar-bg"></div>
+        <div class="healthbar-bg"></div>
+        <div class="healthbar-img"></div>
+      </div>
+    </div>
+
     <div class="score">0 - 0</div>
+
+    <script src="build/main.bundle.js"></script>
   </body>
 </html>
 

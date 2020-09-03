@@ -52,6 +52,10 @@ class Game {
     this.map.reset();
   }
 
+  setHealthbar(key, level) {
+    document.querySelector(`.healthbar:nth-of-type(${key + 1})`).setAttribute('data-level', level);
+  }
+
   win(key) {
     this.scores[key]++;
     this.reset();

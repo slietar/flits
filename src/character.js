@@ -121,6 +121,7 @@ export default class Character {
 
   hit() {
     this.health--;
+    this.game.setHealthbar(this.key, this.health);
 
     if (this.health === 0) {
       this.game.particles.add(
@@ -152,6 +153,8 @@ export default class Character {
 
   respawn() {
     this.health = 3;
+    this.game.setHealthbar(this.key, this.health);
+
     this.body.setPosition(util.chooseRandomly(this.spawnPoints));
   }
 
