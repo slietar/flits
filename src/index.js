@@ -2,6 +2,7 @@ import planck from 'planck-js';
 import Stats from 'stats.js';
 
 import Character from './character';
+import { PostProcessing } from './postprocessing';
 import { GameMap, Tileset } from './map';
 import * as ctrl from './controller';
 import * as util from './util';
@@ -15,7 +16,7 @@ const Settings = {
   physScale: 1 / 20,
 
   bulletVelocity: 10, // m/s
-  firingInterval: 300, // ms
+  firingInterval: 200, // ms
   gravity: 20, // m/s^2
   jumpVelocity: 12, // m/s
   runVelocity: 7 // m/s
@@ -28,6 +29,7 @@ class Game {
     this.bullets = new Set();
     this.map = null;
     this.particles = new Set();
+    this.post = null;
 
     this.scoreTag = document.querySelector('.score');
     this.scores = [0, 0];
@@ -301,10 +303,10 @@ async function main() {
 
   // ----
 
-  let canvas = document.createElement('canvas');
-  let ctx = canvas.getContext('2d');
+  let canvas1 = document.createElement('canvas');
+  let ctx = canvas1.getContext('2d');
 
-  document.body.appendChild(canvas);
+  // document.body.appendChild(canvas1);
 
   let mapPixelSize = map.pixelSize;
   let mapRatio = mapPixelSize.width / mapPixelSize.height;
@@ -316,16 +318,35 @@ async function main() {
 
   scale = Math.floor(scale);
 
-  canvas.width = mapPixelSize.width * scale;
-  canvas.height = mapPixelSize.height * scale;
+  canvas1.width = mapPixelSize.width * scale;
+  canvas1.height = mapPixelSize.height * scale;
   ctx.scale(scale, scale);
 
   ctx.imageSmoothingEnabled = false;
 
 
+  let canvas2 = document.createElement('canvas');
+  document.body.appendChild(canvas2);
+
+  let post = new PostProcessing({
+    source: canvas1,
+    destination: canvas2,
+    scale,
+    game
+  });
+
+  game.post = post;
+
+
+  let renderTime = Date.now();
+
   let render = () => {
+    let dt = Date.now() - renderTime;
+    renderTime += dt;
+
     stats.begin();
-    game.render(canvas, ctx);
+    game.render(canvas1, ctx);
+    post.render(dt / 1e3);
     stats.end();
 
     requestAnimationFrame(render);
@@ -334,13 +355,13 @@ async function main() {
   requestAnimationFrame(render);
 
 
-  let time = Date.now();
+  let updateTime = Date.now();
 
   let update = () => {
-    let dt = Date.now() - time;
-    time += dt;
+    let dt = Date.now() - updateTime;
+    updateTime += dt;
 
-    game.update(dt / 1e3);
+    game.update(Math.min(dt, 100) / 1e3);
   };
 
   setInterval(update, 1e3 / 60);
@@ -356,7 +377,5 @@ async function main() {
   window.addEventListener('gamepadconnected', (event) => {
     new ctrl.GamepadController(event.gamepad).start(player1.response);
   });
-
-  // map.flags[0].carrier = player1;
 }
 

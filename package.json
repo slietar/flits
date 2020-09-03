@@ -7,6 +7,7 @@
     "build": "webpack"
   },
   "devDependencies": {
+    "gpgl": "^0.2.0",
     "planck-js": "^0.3.22",
     "stats.js": "^0.17.0",
     "webpack": "^4.44.1",

@@ -31,6 +31,24 @@ export class Flag {
     });
   }
 
+  get renderPosition() {
+    if (this.carrier) {
+      let carrierPos = this.carrier.body.getPosition();
+
+      return {
+        x: carrierPos.x / this.physScale,
+        y: (carrierPos.y - this.carrier.size.height) / this.physScale
+      };
+    } else {
+      let position = this.body.getPosition();
+
+      return {
+        x: position.x / this.physScale,
+        y: (position.y - 0.3) / this.physScale
+      };
+    }
+  }
+
   drop(position) {
     this.carrier = null;
 
@@ -57,19 +75,9 @@ export class Flag {
 
   render(ctx) {
     if (this.carrier) {
-      let carrierPos = this.carrier.body.getPosition();
-
-      this.tileset.renderTile(ctx, 0, {
-        x: carrierPos.x / this.physScale,
-        y: (carrierPos.y - this.carrier.size.height) / this.physScale
-      });
+      this.tileset.renderTile(ctx, 0, this.renderPosition);
     } else {
-      let position = this.body.getPosition();
-
-      this.renderFrame(ctx, {
-        x: position.x / this.physScale,
-        y: (position.y - 0.3) / this.physScale
-      });
+      this.renderFrame(ctx, this.renderPosition);
     }
 
     util.renderFixture(ctx, this.body.getFixtureList(), this.physScale, 'blue');
