@@ -32,6 +32,7 @@ class Game {
 
     this.post = null;
     this.primaryCanvas = null;
+    this.outputCanvas = null;
 
     this.scoreTag = document.querySelector('.score');
     this.scores = [0, 0];
@@ -39,8 +40,10 @@ class Game {
 
     this.renderSettings = {
       decimalScaling: false,
+      deviceScale: window.devicePixelRatio,
       postprocessing: true,
-      postprocessingScaling: true
+      postprocessingScaling: true,
+      smoothing: false
     };
 
     this.world = new planck.World({
@@ -83,6 +86,8 @@ class Game {
     let mapRatio = mapPixelSize.width / mapPixelSize.height;
     let windowRatio = window.innerWidth / window.innerHeight;
 
+    let deviceScale = this.renderSettings.deviceScale;
+
     let scale = mapRatio < windowRatio
       ? window.innerHeight / mapPixelSize.height
       : window.innerWidth / mapPixelSize.width;
@@ -90,36 +95,57 @@ class Game {
     let perfScale = this.renderSettings.decimalScaling
       ? scale
       : Math.floor(scale);
-    let remScale = scale / perfScale;
 
-    canvas1.width = mapPixelSize.width * perfScale;
-    canvas1.height = mapPixelSize.height * perfScale;
+    let remScale = this.renderSettings.postprocessingScaling
+      ? scale / perfScale
+      : 1;
+
+    let outputWidth = mapPixelSize.width * perfScale;
+    let outputHeight = mapPixelSize.height * perfScale;
+
+    canvas1.width = outputWidth * deviceScale;
+    canvas1.height = outputHeight * deviceScale;
+
     ctx.scale(perfScale, perfScale);
+    ctx.scale(deviceScale, deviceScale);
 
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = this.renderSettings.smoothing;
 
-    this.primaryCanvas = canvas1;
+    let outputCanvas;
 
     if (this.renderSettings.postprocessing) {
       let canvas2 = document.createElement('canvas');
-
-      if (this.renderSettings.postprocessingScaling) {
-        canvas2.style.setProperty('transform', `scale(${remScale})`);
-      }
+      canvas2.style.setProperty('transform', `scale(${remScale})`);
 
       document.body.appendChild(canvas2);
 
       this.post = new PostProcessing({
         source: canvas1,
         destination: canvas2,
-        scale: perfScale,
+        scale: perfScale * deviceScale,
         game
       });
 
-      return canvas2;
+      outputCanvas = canvas2;
+    } else {
+      outputCanvas = canvas1;
     }
 
-    return canvas1;
+    outputCanvas.style.setProperty('width', outputWidth + 'px');
+    outputCanvas.style.setProperty('height', outputHeight + 'px');
+
+    if (this.outputCanvas) {
+      let parent = this.outputCanvas.parentElement;
+
+      if (parent) {
+        parent.replaceChild(outputCanvas, this.outputCanvas);
+      }
+    }
+
+    this.primaryCanvas = canvas1;
+    this.outputCanvas = outputCanvas;
+
+    return outputCanvas;
   }
 
   render(dt) {
@@ -143,7 +169,7 @@ class Game {
     }
 
 
-    if (this.renderSettings.postprocessing) {
+    if (this.post) {
       this.post.render(dt / 1e3);
     }
   }
@@ -368,9 +394,7 @@ async function main() {
   document.body.appendChild(canvas);
 
   window.addEventListener('resize', () => {
-    let newCanvas = game.setupRender();
-    canvas.parentElement.replaceChild(newCanvas, canvas);
-    canvas = newCanvas;
+    game.setupRender();
   });
 
 

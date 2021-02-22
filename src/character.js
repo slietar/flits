@@ -138,7 +138,10 @@ export default class Character {
         this.carriedFlag = null;
       }
 
-      this.game.post.shake(4);
+      if (this.game.post) {
+        this.game.post.shake(4);
+      }
+
       this.resources.playerDeathAudio.cloneNode().play();
 
       setTimeout(() => {
@@ -269,4 +272,3 @@ export default class Character {
     }
   }
 }
-

@@ -61,7 +61,10 @@ export class Bullet {
       })
     );
 
-    this.game.post.shake(2);
+    if (this.game.post) {
+      this.game.post.shake(2);
+    }
+
     this.resources.wallHitAudio.cloneNode().play();
   }
 
@@ -90,4 +93,3 @@ export class Bullet {
 
   }
 }
-
