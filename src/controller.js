@@ -8,6 +8,8 @@ class Controller {
       fire: false
     };
 
+    this.old = old;
+
     this.startContinuous({
       left() {
         if (!old.left) {

@@ -5,7 +5,7 @@
 <style>
 @font-face {
   font-family: "VCR OSD Mono";
-  src: url(assets/VCR_OSD_MONO_1.001.ttf) format("truetype");
+  src: url(assets/fonts/VCR_OSD_MONO_1.001.ttf) format("truetype");
 }
 
 * {
@@ -34,13 +34,12 @@ body {
   height: 100%;
 
   background-color: #000;
-  /* image-rendering: optimizespeed; */
 
   font-size: 0;
 }
 
 canvas {
-  background-image: url(assets/background.png);
+  background-image: url(assets/sprites/misc/background.png);
   background-position: center;
   background-size: cover;
 
@@ -142,18 +141,6 @@ canvas {
 
       <div class="score">0 - 0</div>
     </div>
-
-    <!-- <div class="menu menu-controls">
-      <div class="menu-container">
-        <div class="selector">
-          <button type="button" class="arrow-left"></button>
-          <div class="selector-options-container">
-            <div class="selector-options"></div>
-          </div>
-          <button type="button" class="arrow-right"></button>
-        </div>
-      </div>
-    </div> -->
 
     <script src="build/main.bundle.js"></script>
   </body>

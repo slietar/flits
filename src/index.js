@@ -225,25 +225,25 @@ main().catch((err) => {
 
 async function main() {
   let resources = await util.loadResources({
-    bulletImage: util.loadImage('./assets/bullet.png'),
-    explosionTileset: Tileset.load('./assets/explosion.json'),
+    bulletImage: util.loadImage('./assets/sprites/misc/bullet.png'),
+    explosionTileset: Tileset.load('./assets/sprites/misc/explosion.json'),
     fireAudio: util.loadAudio('./assets/sfx/fire.mp3'),
     flagTilesets: Promise.all([
-      Tileset.load('./assets/flag_green.json'),
-      Tileset.load('./assets/flag_yellow.json')
+      Tileset.load('./assets/sprites/flag/green.json'),
+      Tileset.load('./assets/sprites/flag/yellow.json')
     ]),
-    idleTilesetGreen: Tileset.load('./assets/player_idle_green.json'),
-    idleTilesetYellow: Tileset.load('./assets/player_idle_yellow.json'),
-    impactTileset: Tileset.load('./assets/impact.json'),
+    idleTilesetGreen: Tileset.load('./assets/sprites/character/idle_green.json'),
+    idleTilesetYellow: Tileset.load('./assets/sprites/character/idle_yellow.json'),
+    impactTileset: Tileset.load('./assets/sprites/misc/impact.json'),
     jumpAudio: util.loadAudio('./assets/sfx/jump.mp3'),
-    jumpTilesetGreen: Tileset.load('./assets/player_jump_green.json'),
-    jumpTilesetYellow: Tileset.load('./assets/player_jump_yellow.json'),
+    jumpTilesetGreen: Tileset.load('./assets/sprites/character/jump_green.json'),
+    jumpTilesetYellow: Tileset.load('./assets/sprites/character/jump_yellow.json'),
     musicAudio: util.loadAudio('./assets/sfx/music.mp3'),
     pickupFlagAudio: util.loadAudio('./assets/sfx/pickup_flag.mp3'),
     pointAudio: util.loadAudio('./assets/sfx/point.mp3'),
     playerDeathAudio: util.loadAudio('./assets/sfx/player_death.mp3'),
-    runTilesetGreen: Tileset.load('./assets/player_run_green.json'),
-    runTilesetYellow: Tileset.load('./assets/player_run_yellow.json'),
+    runTilesetGreen: Tileset.load('./assets/sprites/character/run_green.json'),
+    runTilesetYellow: Tileset.load('./assets/sprites/character/run_yellow.json'),
     wallHitAudio: util.loadAudio('./assets/sfx/wall_hit.mp3')
   });
 
@@ -259,7 +259,7 @@ async function main() {
 
   // -- Map --
 
-  let map = await GameMap.load('./assets/tiled/map1.json', {
+  let map = await GameMap.load('./assets/maps/map1.json', {
     physScale: Settings.physScale,
     resources,
     world: game.world
@@ -530,9 +530,6 @@ class Controls {
     let gamepadIndices = [];
 
     window.addEventListener('gamepadconnected', (event) => {
-      console.log(event.gamepad);
-      window.gp = event.gamepad;
-
       let index = this.addOption({
         controller: new ctrl.GamepadController(event.gamepad.index, () => {
           this.deleteOption(index);
