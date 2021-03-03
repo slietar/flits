@@ -156,7 +156,17 @@ export default class Character {
         this.respawn();
       });
     } else if (controller) {
-      controller.vibrate(0.7, 300);
+      controller.vibrate(0.8, 300);
+    }
+
+    for (let character of this.game.characters) {
+      if (character.key !== this.key) {
+        let controller = character.controller;
+
+        if (controller) {
+          controller.vibrate(0.5, 300);
+        }
+      }
     }
   }
 
