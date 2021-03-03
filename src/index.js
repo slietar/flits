@@ -324,7 +324,8 @@ async function main() {
 
   let mapPaths = [
     './assets/maps/map0.json',
-    './assets/maps/map1.json'
+    './assets/maps/map1.json',
+    './assets/maps/map2.json'
   ];
 
   let map = await GameMap.load(mapPaths[0], {
