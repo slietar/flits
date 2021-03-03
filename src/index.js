@@ -493,7 +493,6 @@ async function main() {
 
   let controls = new Controls(controlsFolder);
   game.controls = controls;
-  self.controls = controls;
 
   controls.addPlayer({ character: player1 });
   controls.addPlayer({ character: player2 });
@@ -556,7 +555,7 @@ class Controls {
 
 
     this.addOption({
-      controller: new ctrl.ArrowsController(),
+      createController: () => new ctrl.ArrowsController(),
       display: 'gamepad',
       label: 'Arrows'
     });
@@ -589,8 +588,10 @@ class Controls {
 
     window.addEventListener('gamepadconnected', (event) => {
       let index = this.addOption({
-        controller: new ctrl.GamepadController(event.gamepad.index, () => {
-          this.deleteOption(index);
+        createController: () => new ctrl.GamepadController(event.gamepad.index, () => {
+          if (this._options.has(index)) {
+            this.deleteOption(index);
+          }
         }),
         display: 'gamepad',
         label: event.gamepad.id
@@ -616,6 +617,7 @@ class Controls {
   }
 
   addPlayer(player) {
+    player.controller = null;
     player.optionIndex = -1;
 
     this._players.push(player);
@@ -655,18 +657,17 @@ class Controls {
   }
 
   getPlayerController(playerIndex) {
-    let player = this._options.get(this._players[playerIndex].optionIndex);
-
-    return (player && player.controller) || null;
+    return this._players[playerIndex].controller;
   }
 
   setPlayerOption(player, optionIndex) {
-    if (player.optionIndex >= 0) {
-      this._options.get(player.optionIndex).controller.stop();
+    if (player.controller) {
+      player.controller.stop();
     }
 
     if (optionIndex >= 0) {
-      this._options.get(optionIndex).controller.start(player.character.response);
+      player.controller = this._options.get(optionIndex).createController();
+      player.controller.start(player.character.response);
     }
 
     player.optionIndex = optionIndex;
@@ -710,7 +711,7 @@ class Controls {
     let wasd = map.get('KeyW') === 'w';
 
     let index = this.addOption({
-      controller: new ctrl.KeyboardController({
+      createController: () => new ctrl.KeyboardController({
         left: map.get('KeyA'),
         up: map.get('KeyW'),
         right: map.get('KeyD'),
@@ -726,13 +727,13 @@ class Controls {
 
   addDefaultKeyboardOptions() {
     let index1 = this.addOption({
-      controller: new ctrl.ZQSDController(),
+      createController: () => new ctrl.ZQSDController(),
       display: 'azerty',
       label: 'ZQSD'
     });
 
     let index2 = this.addOption({
-      controller: new ctrl.WASDController(),
+      createController: () => new ctrl.WASDController(),
       display: 'qwerty',
       label: 'WASD'
     });
