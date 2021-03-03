@@ -26,8 +26,9 @@ export default class Character {
     this.grounded = false;
     this.groundContacts = 0;
     this.jumping = false;
-    this.lastFireTime = 0;
-    this.lastGroundTime = 0;
+    this.lastFireTime = 10;
+    this.lastGroundTime = 10;
+    this.lastJumpTime = 10;
     this.running = false;
 
     this.carriedFlag = null;
@@ -99,7 +100,7 @@ export default class Character {
     }
 
     if (this.groundContacts === 1) {
-      this.lastGroundTime = Date.now();
+      this.lastGroundTime = 0;
     }
   }
 
@@ -227,10 +228,11 @@ export default class Character {
   }
 
   jump() {
-    if (this.grounded && Date.now() - this.lastGroundTime > 30) {
+    if (this.grounded && this.lastGroundTime > 0.030) {
       this.grounded = false;
-      this.body.applyLinearImpulse(planck.Vec2(0, -this.settings.jumpVelocity * this.body.getMass()), this.body.getWorldCenter());
+      this.lastJumpTime = 0;
 
+      this.body.applyLinearImpulse(planck.Vec2(0, -this.settings.jumpVelocity * this.body.getMass()), this.body.getWorldCenter());
       this.game.playAudio(this.resources.jumpAudio);
     }
   }
@@ -289,8 +291,12 @@ export default class Character {
   update(dt) {
     let time = Date.now();
 
-    if (this.firing && time - this.lastFireTime > this.settings.firingInterval) {
-      this.lastFireTime = time;
+    this.lastFireTime += dt;
+    this.lastGroundTime += dt;
+    this.lastJumpTime += dt;
+
+    if (this.firing && this.lastFireTime > this.settings.firingInterval) {
+      this.lastFireTime = 0;
       this.fire();
     }
 

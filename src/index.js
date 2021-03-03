@@ -10,11 +10,9 @@ import * as util from './util';
 
 
 let pane = new Tweakpane({
-  expanded: true,
+  expanded: false,
   title: 'Settings'
 });
-self.pane = pane;
-
 
 let stats = new Stats();
 document.body.appendChild(stats.dom);
@@ -24,7 +22,7 @@ const Settings = {
   physScale: 1 / 20,
 
   bulletVelocity: 10, // m/s
-  firingInterval: 200, // ms
+  firingInterval: 0.3, // s
   gravity: 24, // m/s^2
   jumpVelocity: 12, // m/s
   runVelocity: 7 // m/s
