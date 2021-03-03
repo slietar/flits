@@ -164,7 +164,19 @@ export class ZQSDController extends KeyboardController {
       left: 'q',
       up: 'z',
       right: 'd',
-      down:'s',
+      down: 's',
+      fire: ' '
+    });
+  }
+}
+
+export class WASDController extends KeyboardController {
+  constructor() {
+    super({
+      left: 'a',
+      up: 'w',
+      right: 'd',
+      down: 's',
       fire: ' '
     });
   }
@@ -172,22 +184,31 @@ export class ZQSDController extends KeyboardController {
 
 
 export class GamepadController extends Controller {
-  constructor(gamepad) {
+  constructor(gamepadIndex, disconnectCallback) {
     super();
 
+    this._disconnectCallback = disconnectCallback;
     this._enabled = false;
-    this._gamepad = gamepad;
+    this._gamepadIndex = gamepadIndex;
   }
 
   startContinuous(response) {
     let handler = () => {
+      let gamepad = Array.from(navigator.getGamepads())
+        .find((gp) => gp && gp.index === this._gamepadIndex);
+
+      if (!gamepad) {
+        this._disconnectCallback();
+        return;
+      }
+
       // X = 0, O = 1, square = 2, triangle = 3
 
-      let left = this._gamepad.axes[0] < -0.8;
-      let up = this._gamepad.buttons[0].pressed;
-      let right = this._gamepad.axes[0] > 0.8;
+      let left = gamepad.axes[0] < -0.4;
+      let up = gamepad.buttons[0].pressed;
+      let right = gamepad.axes[0] > 0.4;
       let down = false;
-      let fire = this._gamepad.buttons[7].pressed;
+      let fire = gamepad.buttons[7].pressed;
 
       if (left) response.left();
       else response.leftEnd();
@@ -217,4 +238,3 @@ export class GamepadController extends Controller {
     this._enabled = false;
   }
 }
-

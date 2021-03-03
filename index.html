@@ -17,9 +17,21 @@ html {
 }
 
 body {
-  display: flex;
   height: 100%;
   margin: 0;
+}
+
+.tp-dfwv {
+  width: 350px !important;
+  z-index: 10;
+
+  top: unset !important;
+  bottom: 8px;
+}
+
+.game {
+  display: flex;
+  height: 100%;
 
   background-color: #000;
   /* image-rendering: optimizespeed; */
@@ -87,7 +99,9 @@ canvas {
 
   background-image: url(assets/ui/health.png);
   background-size: contain;
+
   image-rendering: optimizespeed;
+  image-rendering: pixelated;
 }
 
 
@@ -107,26 +121,40 @@ canvas {
   z-index: 2;
 }
 </style>
+  <link href="menu.css" rel="stylesheet" />
   </head>
   <body>
-    <div class="healthbars">
-      <div class="healthbar">
-        <div class="healthbar-bg"></div>
-        <div class="healthbar-bg"></div>
-        <div class="healthbar-bg"></div>
-        <div class="healthbar-img"></div>
+    <div class="game">
+      <div class="healthbars">
+        <div class="healthbar">
+          <div class="healthbar-bg"></div>
+          <div class="healthbar-bg"></div>
+          <div class="healthbar-bg"></div>
+          <div class="healthbar-img"></div>
+        </div>
+        <div class="healthbar">
+          <div class="healthbar-bg"></div>
+          <div class="healthbar-bg"></div>
+          <div class="healthbar-bg"></div>
+          <div class="healthbar-img"></div>
+        </div>
       </div>
-      <div class="healthbar">
-        <div class="healthbar-bg"></div>
-        <div class="healthbar-bg"></div>
-        <div class="healthbar-bg"></div>
-        <div class="healthbar-img"></div>
-      </div>
+
+      <div class="score">0 - 0</div>
     </div>
 
-    <div class="score">0 - 0</div>
+    <!-- <div class="menu menu-controls">
+      <div class="menu-container">
+        <div class="selector">
+          <button type="button" class="arrow-left"></button>
+          <div class="selector-options-container">
+            <div class="selector-options"></div>
+          </div>
+          <button type="button" class="arrow-right"></button>
+        </div>
+      </div>
+    </div> -->
 
     <script src="build/main.bundle.js"></script>
   </body>
 </html>
-

@@ -72,4 +72,3 @@ export function renderFixture(ctx, fixture, physScale, color = 'rgba(0, 0, 0, 0.
     ctx.restore();
   }
 }
-

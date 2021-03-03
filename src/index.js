@@ -1,3 +1,4 @@
+import * as Tweakpane from 'tweakpane';
 import planck from 'planck-js';
 import Stats from 'stats.js';
 
@@ -6,6 +7,13 @@ import { PostProcessing } from './postprocessing';
 import { GameMap, Tileset } from './map';
 import * as ctrl from './controller';
 import * as util from './util';
+
+
+let pane = new Tweakpane({
+  expanded: true,
+  title: 'Settings'
+});
+self.pane = pane;
 
 
 let stats = new Stats();
@@ -391,7 +399,7 @@ async function main() {
 
 
   let canvas = game.setupRender();
-  document.body.appendChild(canvas);
+  document.querySelector('.game').appendChild(canvas);
 
   window.addEventListener('resize', () => {
     game.setupRender();
@@ -426,14 +434,277 @@ async function main() {
   setInterval(update, 1e3 / 60);
 
 
-  let a = new ctrl.ArrowsController();
+  /* let a = new ctrl.ArrowsController();
   let b = new ctrl.ZQSDController();
 
   b.start(player1.response);
-  a.start(player2.response);
+  a.start(player2.response); */
 
 
-  window.addEventListener('gamepadconnected', (event) => {
-    new ctrl.GamepadController(event.gamepad).start(player1.response);
+  let controlsFolder = pane.addFolder({ title: 'Controls' });
+
+  let controls = new Controls(controlsFolder);
+  self.controls = controls;
+
+  controls.addPlayer({ character: player1 });
+  controls.addPlayer({ character: player2 });
+
+
+
+  let renderFolder = pane.addFolder({ title: 'Rendering' });
+
+  renderFolder.addInput(game.renderSettings, 'decimalScaling', { label: 'Decimal scaling' });
+  renderFolder.addInput(game.renderSettings, 'deviceScale', { label: 'Device scale' });
+  renderFolder.addInput(game.renderSettings, 'postprocessing', { label: 'Postprocessing' });
+  renderFolder.addInput(game.renderSettings, 'postprocessingScaling', { label: 'Postprocessing scaling'});
+  renderFolder.addButton({ title: 'Apply settings' }).on('click', () => {
+    game.setupRender();
   });
+
+
+  /* let physicsFolder = pane.addFolder({ title: 'Physics' });
+
+  physicsFolder.addInput(Settings, 'gravity', { label: 'Gravity' });
+  physicsFolder.addButton({ title: 'Apply settings' }).on('click', () => {
+    location.reload();
+  }); */
+}
+
+
+class Controls {
+  constructor(folder) {
+    this._folder = folder;
+    this._folderItems = new Set();
+    this._options = new Map();
+    this._nextOptionIndex = 0;
+    this._players = [];
+
+
+    this.addOption({
+      controller: new ctrl.ArrowsController(),
+      display: 'gamepad',
+      label: 'Arrows'
+    });
+
+
+    if (navigator.keyboard) {
+      let indices = [];
+
+      this.addKeyboardOptions().then((_indices) => {
+        indices = _indices;
+      });
+
+      if (navigator.keyboard.addEventListener) {
+        navigator.keyboard.addEventListener('layoutchange', () => {
+          for (let index of indices) {
+            this.deleteOption(index);
+          }
+
+          this.addKeyboardOptions().then((_indices) => {
+            indices = _indices;
+          });
+        });
+      }
+    } else {
+      this.addDefaultKeyboardOptions();
+    }
+
+
+    let gamepadIndices = [];
+
+    window.addEventListener('gamepadconnected', (event) => {
+      console.log(event.gamepad);
+      window.gp = event.gamepad;
+
+      let index = this.addOption({
+        controller: new ctrl.GamepadController(event.gamepad.index, () => {
+          this.deleteOption(index);
+        }),
+        display: 'gamepad',
+        label: event.gamepad.id
+      });
+    });
+
+    /* window.addEventListener('gamepaddisconnected', (event) => {
+      let index = gamepadIndices.find((optionIndex) =>
+        this._options.get(optionIndex).id === event.gamepad.index
+      );
+
+      this.deleteOption(index);
+    }); */
+  }
+
+  addOption(option) {
+    let index = this._nextOptionIndex++;
+
+    this._options.set(index, option);
+
+    for (let player of this._players) {
+      if (player.optionIndex < 0) {
+        this.setPlayerOption(player, this.findFreeOption());
+        break;
+      }
+    }
+
+    this.setupFolder();
+
+    return index;
+  }
+
+  addPlayer(player) {
+    player.optionIndex = -1;
+
+    this._players.push(player);
+    this.setPlayerOption(player, this.findFreeOption());
+
+    this.setupFolder();
+  }
+
+  deleteOption(index) {
+    for (let player of this._players) {
+      if (player.optionIndex === index) {
+        this.setPlayerOption(player, -1);
+      }
+    }
+
+    this._options.delete(index);
+
+    for (let player of this._players) {
+      if (player.optionIndex < 0) {
+        this.setPlayerOption(player, this.findFreeOption());
+      }
+    }
+
+    this.setupFolder();
+  }
+
+  findFreeOption() {
+    let takenOptionIndices = new Set(this._players.map((player) => player.optionIndex));
+
+    for (let optionIndex of this._options.keys()) {
+      if (!takenOptionIndices.has(optionIndex)) {
+        return optionIndex;
+      }
+    }
+
+    return -1;
+  }
+
+  setPlayerOption(player, optionIndex) {
+    if (player.optionIndex >= 0) {
+      this._options.get(player.optionIndex).controller.stop();
+    }
+
+    if (optionIndex >= 0) {
+      this._options.get(optionIndex).controller.start(player.character.response);
+    }
+
+    player.optionIndex = optionIndex;
+  }
+
+  setupFolder() {
+    for (let item of this._folderItems) {
+      item.dispose();
+    }
+
+    this._folderItems.clear();
+
+    for (let playerIndex = 0; playerIndex < this._players.length; playerIndex++) {
+      let player = this._players[playerIndex];
+
+      let item = this._folder.addInput({ value: player.optionIndex }, 'value', {
+        label: `Player ${playerIndex + 1}`,
+        options: {
+          'Disabled': -1,
+          ...Object.fromEntries(Array.from(this._options.entries()).map(([optionIndex, option]) => [option.label, optionIndex]))
+        }
+      });
+
+      item.on('change', (event) => {
+        this.setPlayerOption(player, event.value);
+      });
+
+      this._folderItems.add(item);
+    }
+  }
+
+  async addKeyboardOptions() {
+    let map;
+
+    try {
+      map = await navigator.keyboard.getLayoutMap();
+    } catch (err) {
+      return this.addDefaultKeyboardOptions();
+    }
+
+    let wasd = map.get('KeyW') === 'w';
+
+    let index = this.addOption({
+      controller: new ctrl.KeyboardController({
+        left: map.get('KeyA'),
+        up: map.get('KeyW'),
+        right: map.get('KeyD'),
+        down: map.get('KeyS'),
+        fire: ' '
+      }),
+      display: wasd ? 'qwerty' : 'azerty',
+      label: `Automatic (${wasd ? 'WASD' : 'ZQSD'})`
+    });
+
+    return [index];
+  }
+
+  addDefaultKeyboardOptions() {
+    let index1 = this.addOption({
+      controller: new ctrl.ZQSDController(),
+      display: 'azerty',
+      label: 'ZQSD'
+    });
+
+    let index2 = this.addOption({
+      controller: new ctrl.WASDController(),
+      display: 'qwerty',
+      label: 'WASD'
+    });
+
+    return [index1, index2];
+  }
+
+
+  /* get player1() {
+    return this._player1;
+  }
+
+  set player1(value) {
+    let options = document.querySelector('.selector-options');
+    options.style.setProperty('--selected', value);
+
+    this._player1 = value;
+  }
+
+  openControls() {
+    let options = document.querySelector('.selector-options');
+
+    for (let option of this.options) {
+      options.innerHTML += `<div class="block btn-${option.display}"></div>`;
+    }
+
+    let arrowLeft = document.querySelector('.arrow-left');
+    let arrowRight = document.querySelector('.arrow-right');
+
+    let updateButtons = () => {
+      arrowLeft.disabled = this.player1 === 0;
+      arrowRight.disabled = this.player1 === this.options.length - 1;
+    };
+
+    document.querySelector('.arrow-left').addEventListener('click', () => {
+      this.player1--;
+      updateButtons();
+    });
+
+    arrowRight.addEventListener('click', () => {
+      this.player1++;
+      updateButtons();
+    });
+  } */
 }
