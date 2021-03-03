@@ -74,6 +74,10 @@ class Controller {
       }
     });
   }
+
+  vibrate(magniture, duration) {
+
+  }
 }
 
 
@@ -194,10 +198,14 @@ export class GamepadController extends Controller {
     this._gamepadIndex = gamepadIndex;
   }
 
+  get gamepad() {
+    return Array.from(navigator.getGamepads())
+      .find((gp) => gp && gp.index === this._gamepadIndex);
+  }
+
   startContinuous(response) {
     let handler = () => {
-      let gamepad = Array.from(navigator.getGamepads())
-        .find((gp) => gp && gp.index === this._gamepadIndex);
+      let gamepad = this.gamepad;
 
       if (!gamepad) {
         this._disconnectCallback();
@@ -238,5 +246,19 @@ export class GamepadController extends Controller {
 
   stop() {
     this._enabled = false;
+  }
+
+
+  vibrate(magnitude, duration) {
+    let gamepad = this.gamepad;
+
+    if (gamepad && gamepad.vibrationActuator) {
+      gamepad.vibrationActuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration,
+        weakMagnitude: magnitude,
+        strongMagnitude: magnitude
+      });
+    }
   }
 }

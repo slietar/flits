@@ -6,9 +6,9 @@ import * as util from './util';
 
 export class Bullet {
   constructor(options) {
+    this.game = options.game;
     this.image = options.resources.bulletImage;
     this.physScale = options.physScale;
-    this.game = options.game;
     this.resources = options.resources;
     this.world = options.world;
 
@@ -66,6 +66,14 @@ export class Bullet {
     }
 
     this.game.playAudio(this.resources.wallHitAudio);
+
+    for (let character of this.game.characters) {
+      let controller = character.controller;
+
+      if (controller) {
+        controller.vibrate(0.3, 200);
+      }
+    }
   }
 
   hitCharacter(position) {

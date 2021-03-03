@@ -34,6 +34,7 @@ const Settings = {
 class Game {
   constructor(options) {
     this.characters = [];
+    this.controls = null;
     this.bullets = new Set();
     this.map = null;
     this.particles = new Set();
@@ -65,6 +66,8 @@ class Game {
       gravity: planck.Vec2(0, options.settings.gravity)
     });
 
+
+    this.musicAudio = null;
 
     window.addEventListener('keydown', () => {
       this.musicAudio = this.resources.musicAudio.cloneNode();
@@ -334,19 +337,6 @@ async function main() {
   game.setupMap(map);
 
 
-  /* setTimeout(() => {
-    GameMap.load('./assets/maps/map0.json', {
-      physScale: Settings.physScale,
-      resources,
-      world: game.world
-    }).then((_map) => {
-      map = _map;
-      game.setupMap(map);
-      game.setupRender();
-    })
-  }, 5e3); */
-
-
   let findBullet = (bodyA, bodyB) => {
     for (let bullet of game.bullets) {
       if (bullet.body === bodyA || bullet.body === bodyB) {
@@ -501,6 +491,7 @@ async function main() {
   let controlsFolder = pane.addFolder({ title: 'Controls' });
 
   let controls = new Controls(controlsFolder);
+  game.controls = controls;
   self.controls = controls;
 
   controls.addPlayer({ character: player1 });
@@ -526,7 +517,9 @@ async function main() {
   let audioFolder = pane.addFolder({ title: 'Audio' });
 
   audioFolder.addInput(game.audioSettings, 'musicVolume', { label: 'Music', min: 0, max: 1 }).on('change', (event) => {
-    game.musicAudio.volume = event.value;
+    if (game.musicAudio) {
+      game.musicAudio.volume = event.value;
+    }
   });
 
   audioFolder.addInput(game.audioSettings, 'sfxVolume', { label: 'SFX', min: 0, max: 1 });
@@ -658,6 +651,12 @@ class Controls {
     }
 
     return -1;
+  }
+
+  getPlayerController(playerIndex) {
+    let player = this._options.get(this._players[playerIndex].optionIndex);
+
+    return (player && player.controller) || null;
   }
 
   setPlayerOption(player, optionIndex) {

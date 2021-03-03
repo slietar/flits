@@ -58,6 +58,10 @@ export default class Character {
     });
   }
 
+  get controller() {
+    return this.game.controls.getPlayerController(this.key);
+  }
+
   get currentTileset() {
     return this.grounded
       ? this.running
@@ -121,6 +125,8 @@ export default class Character {
     this.health--;
     this.game.setHealthbar(this.key, this.health);
 
+    let controller = this.controller;
+
     if (this.health === 0) {
       this.game.particles.add(
         new ParticleAnimation({
@@ -142,9 +148,15 @@ export default class Character {
 
       this.game.playAudio(this.resources.playerDeathAudio);
 
+      if (controller) {
+        controller.vibrate(1, 600);
+      }
+
       setTimeout(() => {
         this.respawn();
       });
+    } else if (controller) {
+      controller.vibrate(0.7, 300);
     }
   }
 
