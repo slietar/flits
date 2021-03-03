@@ -54,9 +54,31 @@ class Game {
       smoothing: false
     };
 
+    this.audioSettings = {
+      musicVolume: 1,
+      sfxVolume: 1
+    };
+
     this.world = new planck.World({
       gravity: planck.Vec2(0, options.settings.gravity)
     });
+
+
+    this.musicAudio = this.resources.musicAudio.cloneNode();
+    this.musicAudio.volume = this.audioSettings.musicVolume;
+    this.musicAudio.play();
+
+    this.musicAudio.addEventListener('ended', () => {
+      this.musicAudio.currentTime = 0;
+      this.musicAudio.play();
+    });
+  }
+
+  playAudio(audio) {
+    let cloned = audio.cloneNode();
+
+    cloned.volume = this.audioSettings.sfxVolume;
+    cloned.play();
   }
 
   reset() {
@@ -205,7 +227,8 @@ async function main() {
   let resources = await util.loadResources({
     bulletImage: util.loadImage('./assets/bullet.png'),
     explosionTileset: Tileset.load('./assets/explosion.json'),
-    flagTilesets: await Promise.all([
+    fireAudio: util.loadAudio('./assets/sfx/fire.mp3'),
+    flagTilesets: Promise.all([
       Tileset.load('./assets/flag_green.json'),
       Tileset.load('./assets/flag_yellow.json')
     ]),
@@ -215,7 +238,7 @@ async function main() {
     jumpAudio: util.loadAudio('./assets/sfx/jump.mp3'),
     jumpTilesetGreen: Tileset.load('./assets/player_jump_green.json'),
     jumpTilesetYellow: Tileset.load('./assets/player_jump_yellow.json'),
-    laserAudio: util.loadAudio('./assets/sfx/laser.mp3'),
+    musicAudio: util.loadAudio('./assets/sfx/music.mp3'),
     pickupFlagAudio: util.loadAudio('./assets/sfx/pickup_flag.mp3'),
     pointAudio: util.loadAudio('./assets/sfx/point.mp3'),
     playerDeathAudio: util.loadAudio('./assets/sfx/player_death.mp3'),
@@ -434,13 +457,6 @@ async function main() {
   setInterval(update, 1e3 / 60);
 
 
-  /* let a = new ctrl.ArrowsController();
-  let b = new ctrl.ZQSDController();
-
-  b.start(player1.response);
-  a.start(player2.response); */
-
-
   let controlsFolder = pane.addFolder({ title: 'Controls' });
 
   let controls = new Controls(controlsFolder);
@@ -462,12 +478,13 @@ async function main() {
   });
 
 
-  /* let physicsFolder = pane.addFolder({ title: 'Physics' });
+  let audioFolder = pane.addFolder({ title: 'Audio' });
 
-  physicsFolder.addInput(Settings, 'gravity', { label: 'Gravity' });
-  physicsFolder.addButton({ title: 'Apply settings' }).on('click', () => {
-    location.reload();
-  }); */
+  audioFolder.addInput(game.audioSettings, 'musicVolume', { label: 'Music', min: 0, max: 1 }).on('change', (event) => {
+    game.musicAudio.volume = event.value;
+  });
+
+  audioFolder.addInput(game.audioSettings, 'sfxVolume', { label: 'SFX', min: 0, max: 1 });
 }
 
 
@@ -524,14 +541,6 @@ class Controls {
         label: event.gamepad.id
       });
     });
-
-    /* window.addEventListener('gamepaddisconnected', (event) => {
-      let index = gamepadIndices.find((optionIndex) =>
-        this._options.get(optionIndex).id === event.gamepad.index
-      );
-
-      this.deleteOption(index);
-    }); */
   }
 
   addOption(option) {
@@ -669,42 +678,4 @@ class Controls {
 
     return [index1, index2];
   }
-
-
-  /* get player1() {
-    return this._player1;
-  }
-
-  set player1(value) {
-    let options = document.querySelector('.selector-options');
-    options.style.setProperty('--selected', value);
-
-    this._player1 = value;
-  }
-
-  openControls() {
-    let options = document.querySelector('.selector-options');
-
-    for (let option of this.options) {
-      options.innerHTML += `<div class="block btn-${option.display}"></div>`;
-    }
-
-    let arrowLeft = document.querySelector('.arrow-left');
-    let arrowRight = document.querySelector('.arrow-right');
-
-    let updateButtons = () => {
-      arrowLeft.disabled = this.player1 === 0;
-      arrowRight.disabled = this.player1 === this.options.length - 1;
-    };
-
-    document.querySelector('.arrow-left').addEventListener('click', () => {
-      this.player1--;
-      updateButtons();
-    });
-
-    arrowRight.addEventListener('click', () => {
-      this.player1++;
-      updateButtons();
-    });
-  } */
 }

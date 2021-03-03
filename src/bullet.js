@@ -65,7 +65,7 @@ export class Bullet {
       this.game.post.shake(2);
     }
 
-    this.resources.wallHitAudio.cloneNode().play();
+    this.game.playAudio(this.resources.wallHitAudio);
   }
 
   hitCharacter(position) {
