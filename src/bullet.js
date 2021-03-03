@@ -86,7 +86,9 @@ export class Bullet {
       this.image.width, this.image.height
     );
 
-    util.renderFixture(ctx, this.body.getFixtureList(), this.physScale, 'green');
+    if (this.game.renderSettings.debug) {
+      util.renderFixture(ctx, this.body.getFixtureList(), this.physScale, 'green');
+    }
   }
 
   update(dt) {

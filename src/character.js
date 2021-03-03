@@ -198,9 +198,10 @@ export default class Character {
 
     ctx.restore();
 
-
-    util.renderFixture(ctx, this.fixture, this.physScale);
-    util.renderFixture(ctx, this.sensorFixture, this.physScale);
+    if (this.game.renderSettings.debug) {
+      util.renderFixture(ctx, this.fixture, this.physScale);
+      util.renderFixture(ctx, this.sensorFixture, this.physScale);
+    }
   }
 
   jump() {

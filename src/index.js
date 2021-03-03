@@ -48,7 +48,9 @@ class Game {
 
     this.renderSettings = {
       decimalScaling: false,
+      debug: false,
       deviceScale: window.devicePixelRatio,
+      maximumUpdateDt: 100,
       postprocessing: true,
       postprocessingScaling: true,
       smoothing: false
@@ -323,6 +325,7 @@ async function main() {
   ];
 
   let map = await GameMap.load(mapPaths[0], {
+    game,
     physScale: Settings.physScale,
     resources,
     world: game.world
@@ -489,7 +492,7 @@ async function main() {
     let dt = Date.now() - updateTime;
     updateTime += dt;
 
-    game.update(Math.min(dt, 100) / 1e3);
+    game.update(Math.min(dt, game.renderSettings.maximumUpdateDt) / 1e3);
   };
 
   setInterval(update, 1e3 / 60);
@@ -515,6 +518,10 @@ async function main() {
     game.setupRender();
   });
 
+  renderFolder.addSeparator();
+  renderFolder.addInput(game.renderSettings, 'debug', { label: 'Show fixtures' });
+  renderFolder.addInput(game.renderSettings, 'maximumUpdateDt', { label: 'Maximum update dt' });
+
 
   let audioFolder = pane.addFolder({ title: 'Audio' });
 
@@ -532,6 +539,7 @@ async function main() {
     options: Object.fromEntries(mapPaths.map((path) => [path, path]))
   }).on('change', (event) => {
     GameMap.load(event.value, {
+      game,
       physScale: Settings.physScale,
       resources,
       world: game.world

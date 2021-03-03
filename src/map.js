@@ -6,6 +6,7 @@ import * as util from './util';
 
 export class GameMap {
   constructor(options) {
+    this.game = options.game;
     this.layers = options.layers;
     this.size = options.size;
     this.tileSize = options.tileSize;
@@ -98,6 +99,7 @@ export class GameMap {
 
           if (tile.flag !== void 0) {
             this.flags.push(new Flag({
+              game: this.game,
               key: tile.flag,
               physScale: this.physScale,
               spawnPoint: position,
@@ -192,12 +194,14 @@ export class GameMap {
       flag.render(ctx);
     }
 
-    for (let fixture = this.body.getFixtureList(); fixture; fixture = fixture.getNext()) {
-      util.renderFixture(ctx, fixture, this.physScale, 'rgba(255, 0, 0, 0.4)');
-    }
+    if (this.game.renderSettings.debug) {
+      for (let fixture = this.body.getFixtureList(); fixture; fixture = fixture.getNext()) {
+        util.renderFixture(ctx, fixture, this.physScale, 'rgba(255, 0, 0, 0.4)');
+      }
 
-    for (let flagBase of this.flagBases) {
-      util.renderFixture(ctx, flagBase.body.getFixtureList(), this.physScale, 'pink');
+      for (let flagBase of this.flagBases) {
+        util.renderFixture(ctx, flagBase.body.getFixtureList(), this.physScale, 'pink');
+      }
     }
   }
 

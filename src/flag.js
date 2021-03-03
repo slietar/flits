@@ -5,6 +5,7 @@ import * as util from './util';
 
 export class Flag {
   constructor(options) {
+    this.game = options.game;
     this.key = options.key;
     this.physScale = options.physScale;
     this.spawnPoint = options.spawnPoint;
@@ -85,7 +86,9 @@ export class Flag {
       this.renderFrame(ctx, this.renderPosition);
     }
 
-    util.renderFixture(ctx, this.body.getFixtureList(), this.physScale, 'blue');
+    if (this.game.renderSettings.debug) {
+      util.renderFixture(ctx, this.body.getFixtureList(), this.physScale, 'blue');
+    }
   }
 }
 
