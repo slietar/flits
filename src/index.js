@@ -64,14 +64,16 @@ class Game {
     });
 
 
-    this.musicAudio = this.resources.musicAudio.cloneNode();
-    this.musicAudio.volume = this.audioSettings.musicVolume;
-    this.musicAudio.play();
-
-    this.musicAudio.addEventListener('ended', () => {
-      this.musicAudio.currentTime = 0;
+    window.addEventListener('keydown', () => {
+      this.musicAudio = this.resources.musicAudio.cloneNode();
+      this.musicAudio.volume = this.audioSettings.musicVolume;
       this.musicAudio.play();
-    });
+
+      this.musicAudio.addEventListener('ended', () => {
+        this.musicAudio.currentTime = 0;
+        this.musicAudio.play();
+      });
+    }, { once: true });
   }
 
   playAudio(audio) {
@@ -105,6 +107,26 @@ class Game {
 
     this.scoreTag.innerText = `${this.scores[0]} - ${this.scores[1]}`;
     this.resources.pointAudio.cloneNode().play();
+  }
+
+
+  setupMap(map) {
+    if (this.map) {
+      this.map.destroy();
+    }
+
+    this.map = map;
+
+    for (let character of this.characters) {
+      character.resetMap();
+    }
+
+    for (let bullet of this.bullets) {
+      bullet.destroy();
+    }
+
+    this.bullets.clear();
+    this.particles.clear();
   }
 
 
@@ -257,17 +279,6 @@ async function main() {
   self.game = game;
 
 
-  // -- Map --
-
-  let map = await GameMap.load('./assets/maps/map1.json', {
-    physScale: Settings.physScale,
-    resources,
-    world: game.world
-  });
-
-  game.map = map;
-
-
   // -- Character --
 
   let player1 = new Character({
@@ -276,7 +287,6 @@ async function main() {
     physScale: Settings.physScale,
     resources,
     settings: Settings,
-    spawnPoints: map.spawnPoints.filter((point) => point.key === 0),
     tilesets: {
       idle: resources.idleTilesetGreen,
       jump: resources.jumpTilesetGreen,
@@ -294,7 +304,6 @@ async function main() {
     physScale: Settings.physScale,
     resources,
     settings: Settings,
-    spawnPoints: map.spawnPoints.filter((point) => point.key === 1),
     tilesets: {
       idle: resources.idleTilesetYellow,
       jump: resources.jumpTilesetYellow,
@@ -304,6 +313,35 @@ async function main() {
   });
 
   game.characters.push(player2);
+
+
+  // -- Map --
+
+  let mapPaths = [
+    './assets/maps/map0.json',
+    './assets/maps/map1.json'
+  ];
+
+  let map = await GameMap.load(mapPaths[0], {
+    physScale: Settings.physScale,
+    resources,
+    world: game.world
+  });
+
+  game.setupMap(map);
+
+
+  /* setTimeout(() => {
+    GameMap.load('./assets/maps/map0.json', {
+      physScale: Settings.physScale,
+      resources,
+      world: game.world
+    }).then((_map) => {
+      map = _map;
+      game.setupMap(map);
+      game.setupRender();
+    })
+  }, 5e3); */
 
 
   let findBullet = (bodyA, bodyB) => {
@@ -485,6 +523,24 @@ async function main() {
   });
 
   audioFolder.addInput(game.audioSettings, 'sfxVolume', { label: 'SFX', min: 0, max: 1 });
+
+
+  let mapFolder = pane.addFolder({ title: 'Map' });
+
+  mapFolder.addInput({ path: mapPaths[0] }, 'path', {
+    label: 'Map',
+    options: Object.fromEntries(mapPaths.map((path) => [path, path]))
+  }).on('change', (event) => {
+    GameMap.load(event.value, {
+      physScale: Settings.physScale,
+      resources,
+      world: game.world
+    }).then((_map) => {
+      map = _map;
+      game.setupMap(map);
+      game.setupRender();
+    })
+  });
 }
 
 

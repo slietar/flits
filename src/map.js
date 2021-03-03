@@ -130,6 +130,14 @@ export class GameMap {
     };
   }
 
+  destroy() {
+    for (let flag of this.flags) {
+      flag.destroy();
+    }
+
+    this.world.destroyBody(this.body);
+  }
+
   getTileset(value) {
     for (let tileset of this.tilesets) {
       if (value >= tileset.firstgid && value < tileset.firstgid + tileset.tileset.tileCount) {
@@ -364,4 +372,3 @@ export class Tileset {
     });
   }
 }
-

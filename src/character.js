@@ -1,7 +1,6 @@
 import planck from 'planck-js';
 
 import { Bullet } from './bullet';
-import { Tileset } from './map';
 import { ParticleAnimation } from './particle';
 import * as util from './util';
 
@@ -13,13 +12,12 @@ export default class Character {
     this.physScale = options.physScale;
     this.resources = options.resources;
     this.settings = options.settings;
-    this.spawnPoints = options.spawnPoints;
     this.tilesets = options.tilesets;
 
     this.body = options.world.createDynamicBody({
       allowSleep: false,
       fixedRotation: true,
-      position: util.chooseRandomly(this.spawnPoints)
+      position: { x: 0, y: 0 }
     });
 
 
@@ -27,7 +25,7 @@ export default class Character {
     this.firing = false;
     this.grounded = false;
     this.groundContacts = 0;
-    this.jumping = false; // has key pressed
+    this.jumping = false;
     this.lastFireTime = 0;
     this.lastGroundTime = 0;
     this.running = false;
@@ -68,9 +66,9 @@ export default class Character {
       : this.tilesets.jump;
   }
 
-  /* get grounded() {
-    return this.groundContacts > 0;
-  } */
+  get spawnPoints() {
+    return this.game.map.spawnPoints.filter((point) => point.key === this.key);
+  }
 
   get response() {
     return {
@@ -155,10 +153,17 @@ export default class Character {
     this.respawn();
   }
 
+  resetMap() {
+    this.groundContacts = 0;
+    this.reset();
+  }
+
   respawn() {
     this.health = 3;
+
     this.game.setHealthbar(this.key, this.health);
 
+    this.body.setLinearVelocity({ x: 0, y: 0 });
     this.body.setPosition(util.chooseRandomly(this.spawnPoints));
   }
 

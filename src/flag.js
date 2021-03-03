@@ -9,11 +9,12 @@ export class Flag {
     this.physScale = options.physScale;
     this.spawnPoint = options.spawnPoint;
     this.tileset = options.tileset;
+    this.world = options.world;
 
     this.carrier = null;
     this.isAtSpawnPoint = true;
 
-    this.body = options.world.createDynamicBody({
+    this.body = this.world.createDynamicBody({
       allowSleep: false,
       position: this.spawnPoint,
       gravityScale: 0
@@ -47,6 +48,10 @@ export class Flag {
         y: (position.y - 0.3) / this.physScale
       };
     }
+  }
+
+  destroy() {
+    this.world.destroyBody(this.body);
   }
 
   drop(position) {
@@ -101,4 +106,3 @@ export class FlagBase {
     });
   }
 }
-
